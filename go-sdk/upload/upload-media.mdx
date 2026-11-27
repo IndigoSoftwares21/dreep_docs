@@ -125,6 +125,6 @@ If `KnownSize` doesn't match the bytes actually read, the request fails.
 | :--- | :--- |
 | `dreep.IsNotFound(err)` | `AutoCreateFolders` is `false` and the path doesn't exist |
 | `dreep.IsPaymentRequired(err)` | Storage or transformation quota reached |
-| `dreep.IsInvalidRequest(err)` | Unsupported file type, or an invalid transform |
+| `dreep.IsInvalidRequest(err)` | Blocked file type (programs, installers, scripts), or an invalid transform |
 
 Uploads are never retried automatically — see [Errors & Retries](/go-sdk/errors).

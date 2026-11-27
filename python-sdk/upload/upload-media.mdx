@@ -108,7 +108,7 @@ with open("hero.jpg", "rb") as handle:
 | :--- | :--- |
 | `DreepNotFoundError` | `auto_create_folders=False` and the path doesn't exist |
 | `DreepLimitError` | Storage or transformation quota reached |
-| `DreepValidationError` | Unsupported file type, file too large, or an invalid transform |
+| `DreepValidationError` | Blocked file type (programs, installers, scripts), file too large, or an invalid transform |
 | `TypeError` | A misspelled transform key, such as `widht` — the message lists the valid ones |
 
 Uploads are never retried automatically — a repeat would store the file twice and bill it

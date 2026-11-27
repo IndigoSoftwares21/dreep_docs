@@ -135,7 +135,11 @@ paths:
         **Supported File Types**:
         - **Images** (Sharp Pipeline): JPEG, PNG, WEBP, GIF, TIFF, BMP, HEIC, HEIF, SVG
         - **Videos** (FFmpeg Pipeline): MP4, MOV, WEBM
-        - **Raw Files** (Stored As-Is): PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ZIP, CSV, TXT, JSON
+        - **Any other file** (Stored As-Is): documents, audio, fonts, archives, code and more. Types a browser can't safely display are delivered as downloads.
+
+        **Blocked File Types**: programs, installers and scripts are rejected on every plan, because they're how malware spreads:
+        `.exe .msi .msix .dll .scr .com .pif .cpl .bat .cmd .ps1 .vbs .vbe .wsf .hta .reg .lnk .apk .jar .app .pkg`.
+        See the [Terms of Service](https://www.dreep.cloud/terms) (4.1).
 
         **Max File Size**: 500MB
 
