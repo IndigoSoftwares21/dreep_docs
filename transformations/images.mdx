@@ -47,6 +47,8 @@ Extract a 200x200 square starting 50px from the left and 100px from the top:
 https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.jpg?crop=50,100,200,200
 ```
 
+The crop runs before any resize, so you can combine it with `width`, `height` and the other parameters. A region that runs past the edge of the image is trimmed to fit. A region that starts outside the image is ignored, and the full image is served.
+
 ---
 
 ## 2. Formatting & Quality
@@ -113,3 +115,13 @@ You can chain as many parameters as you need. Order does not matter.
 ```text
 https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.jpg?width=1200&height=630&fit=cover&format=avif&quality=85&gravity=attention
 ```
+
+## Coming from Cloudinary?
+
+You can also write transformations in Cloudinary's syntax, in the path instead of the query string:
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/w_1200,h_630,c_fill,f_avif,q_85,g_auto/2f928a3f.jpg
+```
+
+See [Cloudinary Syntax](/transformations/cloudinary-syntax) for every supported option.
