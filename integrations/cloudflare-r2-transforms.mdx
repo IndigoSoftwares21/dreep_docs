@@ -1,0 +1,207 @@
+---
+title: "Use Dreep with your R2 bucket"
+description: "Keep your images in R2 and resize them with Dreep."
+---
+
+Your images stay in your R2 bucket. Dreep resizes them when they're requested.
+
+<Note>
+Needs the **Pro** plan.
+</Note>
+
+## 1. Create an R2 key
+
+1. In Cloudflare, open **R2 Object Storage** and click **Manage API Tokens**.
+
+<Frame>
+  <img src="/images/r2/r2-overview.png" alt="R2 Object Storage overview with the Manage API Tokens button" />
+</Frame>
+
+2. Click **Create Account API token**.
+
+<Frame>
+  <img src="/images/r2/r2-api-tokens.png" alt="R2 API Tokens page with the Create Account API token button" />
+</Frame>
+
+3. Choose **Object Read & Write**, then **Apply to specific buckets only** and pick your bucket.
+
+<Frame>
+  <img src="/images/r2/r2-create-token.png" alt="Creating a token with Object Read & Write on one bucket" />
+</Frame>
+
+4. Create the token, then copy the **Access Key ID**, **Secret Access Key** and the **S3 endpoint**. The secret is only shown once.
+
+## 2. Connect the bucket
+
+1. In Dreep, open your project, go to **Settings** > **Storage** and click **Configure Bucket**.
+
+<Frame>
+  <img src="/images/r2/dreep-storage-settings.png" alt="Dreep storage settings with the Configure Bucket button" />
+</Frame>
+
+2. Choose **Cloudflare R2** and click **Continue**.
+
+<Frame>
+  <img src="/images/r2/dreep-choose-r2.png" alt="Choosing Cloudflare R2 as the provider" />
+</Frame>
+
+3. Paste the bucket name, keys and S3 endpoint. Leave the region as `auto`.
+
+<Frame>
+  <img src="/images/r2/dreep-r2-credentials.png" alt="Bucket name, keys and endpoint form" />
+</Frame>
+
+4. Click **Review & Test**, then connect the bucket. When it's done, you'll see **Connected**.
+
+<Frame>
+  <img src="/images/r2/dreep-bucket-connected.png" alt="Connected bucket with the setup checklist complete" />
+</Frame>
+
+## 3. Use your images
+
+Copy the **Images URL** from your bucket details, then add a file's path from your bucket:
+
+```text
+https://cdn.dreep.cloud/<your-project>/products/123/photo.jpg
+```
+
+Add options to resize or convert it:
+
+```text
+https://cdn.dreep.cloud/<your-project>/products/123/photo.jpg?width=400&format=webp
+```
+
+## Options
+
+| Option | Example |
+| :--- | :--- |
+| Width | `?width=400` |
+| Height | `?height=300` |
+| Format | `?format=webp` (or `avif`, `jpeg`, `png`) |
+| Quality | `?quality=75` |
+| Crop to fill | `?width=400&height=400&fit=cover` |
+| Preset | `?p=thumbnail` |
+
+See [Image Transformations](/transformations/images) for everything else.
+
+## Move your image URLs
+
+Your Cloudflare Images links work on Dreep with the same options and the same file paths. Only the start of the URL changes.
+
+**On Dreep's domain**, swap the domain for your Images URL:
+
+```text
+Before:  https://images.example.com/cdn-cgi/image/width=400,format=webp/products/123/photo.jpg
+After:   https://cdn.dreep.cloud/<your-project>/cdn-cgi/image/width=400,format=webp/products/123/photo.jpg
+```
+
+**On your own domain** ([see below](#optional-your-own-domain)), keep the domain and swap `/cdn-cgi/image/` for `/_img/`. Cloudflare reserves `/cdn-cgi/` on every domain it serves, so that path never reaches Dreep:
+
+```text
+Before:  https://images.example.com/cdn-cgi/image/width=400,format=webp/products/123/photo.jpg
+After:   https://images.example.com/_img/width=400,format=webp/products/123/photo.jpg
+```
+
+Links without options, like `https://images.example.com/products/123/photo.jpg`, need no change on your own domain.
+
+### In your code
+
+If your app builds image URLs, change them in one place. The JavaScript SDK has [`toDreepUrl()`](/node-sdk/media/to-dreep-url) built in:
+
+<CodeGroup>
+
+```js JavaScript
+import { toDreepUrl } from "dreep";
+
+const src = toDreepUrl(url, {
+  from: "https://images.example.com",
+  to: "https://cdn.dreep.cloud/your-project", // or your own domain
+});
+```
+
+```python Python
+OLD_BASE = "https://images.example.com"
+NEW_BASE = "https://cdn.dreep.cloud/your-project"  # or your own domain
+
+def to_dreep_url(url: str) -> str:
+    return url.replace(OLD_BASE, NEW_BASE, 1).replace("/cdn-cgi/image/", "/_img/", 1)
+```
+
+```php PHP
+const OLD_BASE = 'https://images.example.com';
+const NEW_BASE = 'https://cdn.dreep.cloud/your-project'; // or your own domain
+
+function toDreepUrl(string $url): string {
+    return str_replace([OLD_BASE, '/cdn-cgi/image/'], [NEW_BASE, '/_img/'], $url);
+}
+```
+
+```go Go
+const (
+	oldBase = "https://images.example.com"
+	newBase = "https://cdn.dreep.cloud/your-project" // or your own domain
+)
+
+func ToDreepURL(url string) string {
+	url = strings.Replace(url, oldBase, newBase, 1)
+	return strings.Replace(url, "/cdn-cgi/image/", "/_img/", 1)
+}
+```
+
+</CodeGroup>
+
+### In your database
+
+If you store full image URLs, update them in place. Back up the table first.
+
+```sql PostgreSQL / MySQL
+UPDATE images
+SET url = REPLACE(
+  REPLACE(url, 'https://images.example.com', 'https://cdn.dreep.cloud/your-project'),
+  '/cdn-cgi/image/', '/_img/'
+);
+```
+
+If you're keeping your own domain, skip the first `REPLACE` and only swap `/cdn-cgi/image/` for `/_img/`. The same goes for links on R2's development URL (`https://pub-….r2.dev`): put that as the old base.
+
+## Optional: your own domain
+
+1. If the domain is connected to your R2 bucket, remove it there first: your bucket > **Settings** > **Custom Domains**.
+2. In Dreep, go to **Settings** > **Custom Domains** and add the domain, such as `images.example.com`.
+3. Add the DNS record Dreep shows you.
+
+Your images are then at:
+
+```text
+https://images.example.com/products/123/photo.jpg?width=400
+```
+
+## Optional: CORS for browser uploads
+
+Only needed if your website uploads files from the browser straight to your bucket. Serving and resizing images works without it.
+
+1. In Cloudflare, open your bucket and go to **Settings**. Under **CORS Policy**, click **Add**.
+
+<Frame>
+  <img src="/images/r2/r2-bucket-settings.png" alt="R2 bucket settings with the CORS Policy section" />
+</Frame>
+
+2. Paste this policy, with your website's address in `AllowedOrigins`, then click **Save**.
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://your-website.com"],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3000
+  }
+]
+```
+
+<Frame>
+  <img src="/images/r2/r2-cors-policy.png" alt="R2 CORS policy editor with the policy pasted in" />
+</Frame>
+
+3. Back in Dreep, click **Verify Again** in the setup checklist. **S3 CORS Configuration** shows **Configured**.
