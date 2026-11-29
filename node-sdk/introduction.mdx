@@ -75,6 +75,7 @@ dreep.url(asset, { width: 400 });
 | [`confirmUpload()`](/node-sdk/upload/confirm-upload) | Finalize a presigned upload | `POST /upload/:id/confirm` |
 | [`url()`](/node-sdk/media/build-url) | Transform at delivery time | none — builds a string |
 | [`signedUrl()`](/node-sdk/media/signed-url) | Time-limited link for a signed folder | none — builds a string |
+| [`toDreepUrl()`](/node-sdk/media/to-dreep-url) | Move R2 or Cloudflare Images URLs to Dreep (imported, not on the client) | none — builds a string |
 | [`listMedia()`](/node-sdk/media/list-media) | List one page | `GET /media` |
 | [`listAllMedia()`](/node-sdk/media/list-all-media) | Iterate every page | `GET /media` |
 | [`deleteMedia()`](/node-sdk/media/delete-media) | Delete an asset | `DELETE /media/:id` |

@@ -32,6 +32,16 @@ dreep.url(storedUrl, { width: 400 });
 
 Transforms run on the fly and are cached, so one original serves every size you ask for.
 
+It also works on URLs to files in your own [connected bucket](/integrations/cloudflare-r2-transforms):
+
+```ts
+dreep.url("https://cdn.dreep.cloud/your-project/products/1.jpg", { width: 400 });
+// https://cdn.dreep.cloud/your-project/products/1.jpg?width=400
+```
+
+Moving from R2 or Cloudflare Images? [`toDreepUrl()`](/node-sdk/media/to-dreep-url) converts
+your existing URLs.
+
 ## Parameters
 
 | Parameter | Applies to | Description |

@@ -25,7 +25,8 @@
             "icon": "rocket",
             "pages": [
               "index",
-              "quickstart"
+              "quickstart",
+              "integrations/cloudflare-r2-transforms"
             ]
           },
           {
@@ -183,6 +184,7 @@
             "pages": [
               "node-sdk/media/build-url",
               "node-sdk/media/signed-url",
+              "node-sdk/media/to-dreep-url",
               "node-sdk/media/list-media",
               "node-sdk/media/list-all-media",
               "node-sdk/media/delete-media"
@@ -422,7 +424,7 @@
     "links": [
       {
         "label": "Support",
-        "href": "mailto:info@fufusoftwareslimited.org"
+        "href": "mailto:hello@dreep.cloud"
       }
     ],
     "primary": {

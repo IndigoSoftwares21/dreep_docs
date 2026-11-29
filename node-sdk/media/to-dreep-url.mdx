@@ -1,0 +1,81 @@
+---
+title: "Move URLs to Dreep"
+description: "Turn R2 and Cloudflare Images URLs into Dreep URLs with toDreepUrl()."
+---
+
+If your images live in R2 and you [connected the bucket](/integrations/cloudflare-r2-transforms),
+`toDreepUrl()` turns the URLs you use today into Dreep URLs. The file's path and any
+transform options stay the same.
+
+```ts
+import { toDreepUrl } from "dreep";
+
+toDreepUrl("https://images.example.com/cdn-cgi/image/width=400,format=webp/products/1.jpg", {
+  from: "https://images.example.com",
+  to: "https://cdn.dreep.cloud/your-project",
+});
+// https://cdn.dreep.cloud/your-project/_img/width=400,format=webp/products/1.jpg
+```
+
+It's pure string work: no API key, no client, no network call.
+
+## Signature
+
+```ts
+toDreepUrl(url: string, options: { from: string; to: string }): string
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `url` | `string` | **Required.** The URL you use today |
+| `from` | `string` | **Required.** Where the image is served now, such as `https://images.example.com` or `https://pub-….r2.dev` |
+| `to` | `string` | **Required.** Where Dreep serves it: your **Images URL** from **Settings** > **Storage**, or your own domain |
+
+It swaps `from` for `to`, and turns `/cdn-cgi/image/` into `/_img/`. Cloudflare reserves
+`/cdn-cgi/` on every domain it serves, so Dreep reads the same options under `/_img/`.
+
+A URL that doesn't start with `from` comes back unchanged, so you can run it over
+everything you store.
+
+## Keeping your own domain
+
+If you [point your own domain at Dreep](/integrations/cloudflare-r2-transforms#optional-your-own-domain),
+pass it as both `from` and `to`. Only `/cdn-cgi/image/` changes:
+
+```ts
+const domain = "https://images.example.com";
+
+toDreepUrl(`${domain}/cdn-cgi/image/width=400/products/1.jpg`, { from: domain, to: domain });
+// https://images.example.com/_img/width=400/products/1.jpg
+```
+
+## Updating stored URLs
+
+Run it once over the URLs in your database:
+
+```ts
+import { toDreepUrl } from "dreep";
+
+const options = {
+  from: "https://images.example.com",
+  to: "https://cdn.dreep.cloud/your-project",
+};
+
+for (const image of await db.images.findMany()) {
+  await db.images.update({
+    where: { id: image.id },
+    data: { url: toDreepUrl(image.url, options) },
+  });
+}
+```
+
+Back up the table first. For a single SQL statement instead, see
+[In your database](/integrations/cloudflare-r2-transforms#in-your-database).
+
+## Resizing the new URLs
+
+The result works with [`url()`](/node-sdk/media/build-url) like any other Dreep URL:
+
+```ts
+const src = dreep.url(toDreepUrl(image.url, options), { width: 800, format: "webp" });
+```
