@@ -22,7 +22,12 @@ It's pure string work: no API key, no client, no network call.
 ## Signature
 
 ```ts
-toDreepUrl(url: string, options: { from: string; to: string }): string
+toDreepUrl(url: string, options: {
+  from: string;
+  to: string;
+  presets?: Record<string, TransformParams>;
+  transform?: TransformParams;
+}): string
 ```
 
 | Parameter | Type | Description |
@@ -30,12 +35,40 @@ toDreepUrl(url: string, options: { from: string; to: string }): string
 | `url` | `string` | **Required.** The URL you use today |
 | `from` | `string` | **Required.** Where the image is served now, such as `https://images.example.com` or `https://pub-….r2.dev` |
 | `to` | `string` | **Required.** Where Dreep serves it: your **Images URL** from **Settings** > **Storage**, or your own domain |
+| `presets` | `Record<string, TransformParams>` | Settings for presets in the path. See [Presets in the path](#presets-in-the-path) |
+| `transform` | [`TransformParams`](/node-sdk/media/build-url#parameters) | Options added to every converted URL |
 
 It swaps `from` for `to`, and turns `/cdn-cgi/image/` into `/_img/`. Cloudflare reserves
 `/cdn-cgi/` on every domain it serves, so Dreep reads the same options under `/_img/`.
 
-A URL that doesn't start with `from` comes back unchanged, so you can run it over
+A URL that doesn't match `from` comes back unchanged, so you can run it over
 everything you store.
+
+## Presets in the path
+
+If your own image worker puts a size in the path, like `/i/lightbox/<file>`, mark that
+position in `from` with `:preset`:
+
+```ts
+toDreepUrl("https://r2.example.com/i/lightbox/events/1/photo.jpg", {
+  from: "https://r2.example.com/i/:preset",
+  to: "https://cdn.dreep.cloud/your-project",
+  presets: {
+    lightbox: { width: 1600, format: "webp" },
+    thumb: { width: 400, height: 400, fit: "cover", format: "webp" },
+  },
+});
+// https://cdn.dreep.cloud/your-project/events/1/photo.jpg?format=webp&width=1600
+```
+
+`to` is your **Images URL** from **Settings** > **Storage**. If you've
+[pointed your own domain at Dreep](/integrations/cloudflare-r2-transforms#optional-your-own-domain),
+use that instead, such as `https://images.example.com`.
+
+- A preset listed in `presets` gets those settings.
+- Any other preset becomes `?p=<name>`, so create a [Dreep preset](/guides/presets) with the
+  same name. If there's no such preset, Dreep answers `400`.
+- A URL with no file after the preset, like `/i/lightbox`, comes back unchanged.
 
 ## Keeping your own domain
 
@@ -74,7 +107,14 @@ Back up the table first. For a single SQL statement instead, see
 
 ## Resizing the new URLs
 
-The result works with [`url()`](/node-sdk/media/build-url) like any other Dreep URL:
+Pass `transform` to add options while converting:
+
+```ts
+toDreepUrl(image.url, { ...options, transform: { width: 800, format: "webp" } });
+```
+
+A preset's settings win where both set the same option. The result also works with
+[`url()`](/node-sdk/media/build-url) like any other Dreep URL:
 
 ```ts
 const src = dreep.url(toDreepUrl(image.url, options), { width: 800, format: "webp" });
