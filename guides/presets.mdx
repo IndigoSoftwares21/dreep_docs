@@ -3,53 +3,43 @@ title: "Using Presets"
 description: "Simplify your code by defining common transformation parameters as presets."
 ---
 
-A Preset is a named collection of transformation parameters that you can apply to any asset dynamically via the URL. Presets are highly useful for defining common formats (like "thumbnail", "hero-banner", "mobile-video") without hardcoding massive query strings into your application code.
+A preset saves a set of image transformation options under a key. Use presets for sizes your app requests regularly, such as a full-screen image or a square thumbnail.
 
-When you create a preset via the API (or in your Dreep Dashboard), it gets a unique `key` (e.g. `avatar_sm`).
+## Create a preset
 
-### Applying a Preset
+Create a preset in your Dreep Dashboard or send a [Create Preset](/api-reference/presets/create-preset) request. Set `key`, `name`, and `format` at the top level, alongside any transform fields. Keys must be unique within the project and may contain lowercase letters, digits, and underscores.
 
-Once a preset is created, you can apply it to any public or signed media URL by appending the `?p=preset_key` query parameter.
+```json
+{
+  "key": "full_screen",
+  "name": "Full-screen",
+  "format": "webp",
+  "width": 1600
+}
+```
+
+```json
+{
+  "key": "thumbnail_240",
+  "name": "Square thumbnail",
+  "format": "webp",
+  "width": 240,
+  "height": 240,
+  "fit": "cover"
+}
+```
+
+## Apply a preset
+
+Add `?p=<key>` to an image URL. The preset supplies the transform options for the request.
 
 ```text
-https://cdn.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b.jpg?p=avatar_sm
+https://cdn.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b-8aae-952f11dc9de9?p=full_screen
+https://cdn.dreep.cloud/<your-project>/products/123/photo.jpg?p=thumbnail_240
 ```
 
-### Supported Preset Settings
+## Exact image dimensions
 
-When creating a preset, you pass a `settings` JSON object. The parameters you can provide match the exact same parameters used in the dynamic URL transformation APIs:
+Image presets use the saved width and height in pixels at the default `dpr` of 1. The examples above deliver a 1600 px wide image and a 240 × 240 crop when the source is large enough. A preset with only a width or height keeps the source aspect ratio.
 
-**Image Preset Settings Example:**
-```json
-{
-  "name": "Small Avatar",
-  "key": "avatar_sm",
-  "settings": {
-    "width": 128,
-    "height": 128,
-    "fit": "cover",
-    "gravity": "attention",
-    "format": "webp"
-  }
-}
-```
-
-**Video Preset Settings Example:**
-```json
-{
-  "name": "Mobile Friendly 720p HLS",
-  "key": "mobile_hls",
-  "settings": {
-    "height": 720,
-    "format": "hls",
-    "fps": 30,
-    "videoCodec": "libx264"
-  }
-}
-```
-
-### Overriding Presets
-
-If you provide a preset `?p=` but also explicitly provide a URL query parameter, the URL query parameter will take precedence over the preset setting.
-
-For example, if your `avatar_sm` preset sets `format=webp`, but you fetch `?p=avatar_sm&format=png`, the resulting image will be a PNG.
+The resize still follows the selected `fit`, the device pixel ratio, and the 4000 px cap on each requested output dimension. Dreep only scales images down. When you send `width` or `height` directly in the URL, Dreep rounds up to the next supported size.

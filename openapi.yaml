@@ -43,6 +43,74 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    ImagePresetTransform:
+      type: object
+      required: [format]
+      properties:
+        format:
+          type: string
+          enum: [jpeg, png, webp, avif, gif, tiff]
+        width:
+          type: integer
+          minimum: 1
+          maximum: 4000
+          description: Saved width in pixels at the default device pixel ratio.
+        height:
+          type: integer
+          minimum: 1
+          maximum: 4000
+          description: Saved height in pixels at the default device pixel ratio.
+        fit:
+          type: string
+          enum: [cover, contain, fill, inside, outside]
+        quality:
+          type: integer
+          minimum: 1
+          maximum: 100
+        gravity:
+          type: string
+          enum: [north, northeast, east, southeast, south, southwest, west, northwest, center, attention, entropy]
+        dpr:
+          type: number
+          minimum: 1
+          maximum: 3
+        rotate:
+          type: integer
+          enum: [90, 180, 270]
+        blur:
+          type: number
+          minimum: 0.3
+          maximum: 100
+        bg:
+          type: string
+          description: Hex background color without a leading hash.
+        radius:
+          oneOf:
+            - type: integer
+              minimum: 1
+              maximum: 2000
+            - type: string
+              enum: [max]
+    ImagePreset:
+      allOf:
+        - $ref: "#/components/schemas/ImagePresetTransform"
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            projectId:
+              type: string
+              format: uuid
+            key:
+              type: string
+            name:
+              type: string
+            params:
+              $ref: "#/components/schemas/ImagePresetTransform"
+            createdAt:
+              type: string
+              format: date-time
     ConvertedDocument:
       type: object
       properties:
@@ -1263,18 +1331,23 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    id:
-                      type: string
-                    name:
-                      type: string
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Presets fetched
+                  code:
+                    type: integer
+                    example: 200
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ImagePreset"
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:
       summary: Create Preset
+      description: Save a named image transform. Send the transform fields alongside the preset key and name.
       tags:
         - Presets
       requestBody:
@@ -1282,31 +1355,43 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                  example: "Thumbnail Generation"
-                operations:
-                  type: array
-                  items:
-                    type: object
-                  example: [{ "action": "resize", "width": 200, "height": 200 }]
-              required:
-                - name
-                - operations
+              allOf:
+                - $ref: "#/components/schemas/ImagePresetTransform"
+                - type: object
+                  required: [key, name]
+                  properties:
+                    key:
+                      type: string
+                      minLength: 1
+                      maxLength: 64
+                      pattern: '^[a-z0-9_]+$'
+                    name:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+            example:
+              key: thumbnail_240
+              name: Square thumbnail
+              format: webp
+              width: 240
+              height: 240
+              fit: cover
       responses:
-        "200":
+        "201":
           description: Preset created
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  id:
+                  message:
                     type: string
-                  name:
-                    type: string
+                    example: Preset created
+                  code:
+                    type: integer
+                    example: 201
+                  data:
+                    $ref: "#/components/schemas/ImagePreset"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1330,9 +1415,18 @@ paths:
               schema:
                 type: object
                 properties:
-                  success:
-                    type: boolean
-                    example: true
+                  message:
+                    type: string
+                    example: Preset deleted
+                  code:
+                    type: integer
+                    example: 200
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
