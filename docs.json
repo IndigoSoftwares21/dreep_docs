@@ -46,7 +46,8 @@
               "guides/folders-and-paths",
               "guides/presets",
               "guides/byob-storage",
-              "guides/text-extraction"
+              "guides/text-extraction",
+              "guides/webhooks"
             ]
           },
           {
