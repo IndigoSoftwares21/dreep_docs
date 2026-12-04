@@ -1607,7 +1607,8 @@ paths:
       summary: Find Similar Media
       description: >
         The project's indexed images that look most like this one, best first.
-        The image itself isn't returned. Free. The image must be indexed first.
+        The image itself isn't returned. The image must be indexed first.
+        Finding similar images is free; indexing is charged per image.
       tags:
         - Image Search
       parameters:
@@ -1656,7 +1657,8 @@ paths:
       summary: Search Media
       description: >
         Finds the project's indexed images by a plain-language description,
-        best first. Works without tags. Free. Only indexed images can match.
+        best first. Works without tags. Only indexed images can match.
+        Searching is free; indexing is charged per image.
       tags:
         - Image Search
       parameters:

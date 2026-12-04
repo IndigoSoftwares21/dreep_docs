@@ -5,7 +5,9 @@ openapi: "GET /api/v1/media/{mediaId}/similar"
 
 Returns the project's indexed images that look most like this one, best first.
 The image itself isn't included. The image must be
-[indexed](/api-reference/image-search/index-media) first. Free.
+[indexed](/api-reference/image-search/index-media) first.
+
+Finding similar images is free. Indexing is charged per image.
 
 ```bash
 curl "https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b/similar?limit=8&minScore=0.8" \

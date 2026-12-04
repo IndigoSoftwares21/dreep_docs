@@ -4,7 +4,10 @@ openapi: "GET /api/v1/media/search"
 ---
 
 Finds the project's indexed images by a plain-language description, best
-first. It doesn't need tags. Free.
+first. It doesn't need tags. Only [indexed](/api-reference/image-search/index-media)
+images can match.
+
+Searching is free. Indexing is charged per image.
 
 ```bash
 curl -G "https://api.dreep.cloud/api/v1/media/search" \
