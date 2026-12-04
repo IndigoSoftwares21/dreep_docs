@@ -1,0 +1,24 @@
+---
+title: "Index Media"
+openapi: "POST /api/v1/media/{mediaId}/index"
+---
+
+Indexes one of your stored images so it can be found by
+[Find Similar Media](/api-reference/image-search/find-similar-media) and
+[Search Media](/api-reference/image-search/search-media). To index images as
+they're uploaded instead, pass `autoIndex=true` to
+[Upload Media](/api-reference/upload/upload-media).
+
+```bash
+curl -X POST "https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b/index" \
+  -H "Authorization: Bearer drp_live_xxxxx"
+```
+
+```json
+{
+  "indexStatus": "done",
+  "cached": false
+}
+```
+
+Indexing the same image again is free and returns `"cached": true`.

@@ -1,0 +1,35 @@
+---
+title: "Get Media Tags"
+description: "Read a stored image's tags with dreep.getMediaTags()."
+---
+
+```ts
+const { tagStatus, tags } = await dreep.getMediaTags({ id: asset.id });
+```
+
+## Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | **Required.** The image's ID |
+| `signal` | `AbortSignal` | Cancels the request |
+
+## Returns
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `tags` | `SavedTag[]` | Your own tags first, then Dreep's by confidence |
+| `tagStatus` | `TagStatus \| null` | `pending`, `done`, `failed` or `skipped`. `null` when tagging was never asked for |
+
+`skipped` means the account had no credit left for tagging when the image was
+uploaded. Call [`tagMedia()`](/node-sdk/tags/tag-media) to try again after topping up.
+
+The statuses are exported as constants:
+
+```ts
+import { TAG_STATUS } from "dreep";
+
+if (tagStatus === TAG_STATUS.DONE) {
+  // …
+}
+```

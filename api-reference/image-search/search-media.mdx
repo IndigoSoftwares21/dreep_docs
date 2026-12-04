@@ -1,0 +1,18 @@
+---
+title: "Search Media"
+openapi: "GET /api/v1/media/search"
+---
+
+Finds the project's indexed images by a plain-language description, best
+first. It doesn't need tags. Free.
+
+```bash
+curl -G "https://api.dreep.cloud/api/v1/media/search" \
+  -H "Authorization: Bearer drp_live_xxxxx" \
+  --data-urlencode "q=dog on a beach" \
+  --data-urlencode "limit=10"
+```
+
+Text matches usually score 0.2 to 0.35, even when they're good, so set
+`minScore` lower than you would for similar images. See
+[Results and scores](/guides/image-search#results-and-scores).

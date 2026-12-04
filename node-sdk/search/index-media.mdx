@@ -1,0 +1,28 @@
+---
+title: "Index Media"
+description: "Index a stored image for similar and text search with dreep.indexMedia()."
+---
+
+```ts
+const { indexStatus, cached } = await dreep.indexMedia({ id: asset.id });
+```
+
+To index images as they're uploaded, pass `autoIndex: true` to
+[`upload()`](/node-sdk/upload/upload-media) or
+[`presignUpload()`](/node-sdk/upload/create-presigned-upload) instead.
+
+## Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | **Required.** The image's ID |
+| `signal` | `AbortSignal` | Cancels the request |
+
+## Returns
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `indexStatus` | `"done"` | The image can be searched |
+| `cached` | `boolean` | `true` when the same image was indexed before. You weren't charged again |
+
+Indexing is charged per image. See [billing](/guides/image-search#billing).

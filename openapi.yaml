@@ -142,6 +142,90 @@ components:
             url:
               type: string
               description: Fetch URL for the result.
+    ImageTag:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Lowercase label.
+          example: "sneaker"
+        confidence:
+          type: number
+          description: How sure Dreep is, from 0 to 100.
+          example: 98.2
+    SavedTag:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "sneaker"
+        confidence:
+          type: number
+          nullable: true
+          description: From 0 to 100. Null for tags you set yourself.
+          example: 98.2
+        source:
+          type: string
+          enum: [ai, manual]
+          description: "`ai` when Dreep added it, `manual` when you did."
+    TagStatus:
+      type: string
+      nullable: true
+      enum: [pending, done, failed, skipped]
+      description: >
+        Where tagging has got to. `skipped` means the account had no credit
+        left for tagging. Null when tagging was never asked for.
+    IndexStatus:
+      type: string
+      nullable: true
+      enum: [pending, done, failed, skipped]
+      description: >
+        Where search indexing has got to. `skipped` means the account had no
+        credit left for indexing. Null when indexing was never asked for.
+    SearchResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+          example: "red-sneaker.jpg"
+        url:
+          type: string
+          description: Ready-to-use delivery URL for the image.
+          example: "https://cdn.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b"
+        type:
+          type: string
+          example: "image/jpeg"
+        sizeBytes:
+          type: string
+          description: Size in bytes, as a string (a BIGINT column).
+          example: "56696"
+        assetType:
+          type: string
+          enum: [image]
+        folder:
+          type: string
+          example: "products"
+        folderId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        tags:
+          type: array
+          items:
+            type: string
+          example: ["sneaker", "red"]
+        score:
+          type: number
+          description: >
+            How close the match is, up to 1. Similar images usually score 0.8
+            and up; text matches score much lower, usually 0.2 to 0.35.
+          example: 0.31
     Error:
       type: object
       properties:
@@ -260,6 +344,20 @@ paths:
                     Set to `false` to require that the folder path already
                     exists. An unknown path then returns 404 instead of
                     creating the folders.
+                autoTag:
+                  type: string
+                  enum: ["true", "false"]
+                  default: "false"
+                  description: >
+                    Set to `true` to tag the image in the background once it's
+                    stored. Charged per image. Ignored for files.
+                autoIndex:
+                  type: string
+                  enum: ["true", "false"]
+                  default: "false"
+                  description: >
+                    Set to `true` to index the image for similar and text
+                    search once it's stored. Charged per image. Ignored for files.
                 format:
                   type: string
                   enum:
@@ -394,6 +492,10 @@ paths:
                   createdAt:
                     type: string
                     format: date-time
+                  tagStatus:
+                    $ref: "#/components/schemas/TagStatus"
+                  indexStatus:
+                    $ref: "#/components/schemas/IndexStatus"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -477,6 +579,19 @@ paths:
                 contentHash:
                   type: string
                   description: SHA-256 of the file, used to skip re-uploading content Dreep already has.
+                autoTag:
+                  type: boolean
+                  default: false
+                  description: >
+                    Set to `true` to tag the image in the background once the
+                    upload is confirmed. Charged per image. Ignored for files.
+                autoIndex:
+                  type: boolean
+                  default: false
+                  description: >
+                    Set to `true` to index the image for similar and text
+                    search once the upload is confirmed. Charged per image.
+                    Ignored for files.
               required:
                 - contentType
                 - sizeBytes
@@ -499,6 +614,10 @@ paths:
                     type: string
                   alreadyExists:
                     type: boolean
+                  tagStatus:
+                    $ref: "#/components/schemas/TagStatus"
+                  indexStatus:
+                    $ref: "#/components/schemas/IndexStatus"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -629,7 +748,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "402":
-          description: The project has reached its plan's OCR page limit
+          description: The account has no credit left for OCR
         "503":
           description: Text extraction is temporarily busy - retry shortly
   /api/v1/bg-remove:
@@ -647,8 +766,8 @@ paths:
         colours without being charged again.
 
 
-        Background removals are billed from a consumable add-on rather than a
-        plan allowance. With no credits remaining the endpoint returns `402`.
+        Each removal is charged at your plan's usage rate, from your included
+        usage or your credit. With no credit left the endpoint returns `402`.
       tags:
         - Media
       security:
@@ -725,12 +844,74 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "402":
           description: >
-            No background removal credits remaining. The response body carries
-            `code: "LIMIT_EXCEEDED"` and `featureKey: "bg_removals"`.
+            The account has no credit left for background removal. The body
+            carries `code: "LIMIT_EXCEEDED"` and `featureKey: "bg_removals"`.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/image-tagging:
+    post:
+      summary: Tag Image
+      description: >
+        Tags an image without storing it. Any image format Dreep can read is
+        accepted, HEIC and AVIF included. Charged per image at your plan's
+        usage rate, unless the same image was tagged before. To keep tags on a
+        stored image, use Tag Media instead.
+      tags:
+        - Image Tags
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The image to tag.
+                minConfidence:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                  description: Leave out tags Dreep is less sure of than this.
+      responses:
+        "200":
+          description: The image's tags
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tags:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ImageTag"
+                  cached:
+                    type: boolean
+                    description: True when the same image was tagged before; you weren't charged.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          description: >
+            The account has no credit left for tagging. The body carries
+            `code: "LIMIT_EXCEEDED"` and `featureKey: "image_taggings"`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: Tagging failed. Nothing was charged; try again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /api/v1/convert:
     post:
@@ -836,8 +1017,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "402":
           description: >
-            Monthly document conversions or storage used up, or a paid-only
-            conversion on the Free plan (PDF to Word, page images past page 5).
+            The account has no credit left for conversions or storage, or a
+            paid-only conversion on the Free plan (PDF to Word, page images past page 5).
             The body carries `code: "LIMIT_EXCEEDED"` and the `featureKey`.
           content:
             application/json:
@@ -1078,6 +1259,21 @@ paths:
             type: string
             enum: ["true", "false"]
             default: "false"
+        - name: tags
+          in: query
+          description: >
+            Comma-separated tags, up to 10. Only images carrying them are
+            listed; files never match.
+          schema:
+            type: string
+            example: "dog,beach"
+        - name: match
+          in: query
+          description: "`all` needs every tag on the image, `any` needs one."
+          schema:
+            type: string
+            enum: [all, any]
+            default: all
       responses:
         "200":
           description: A page of media assets
@@ -1125,6 +1321,12 @@ paths:
                         createdAt:
                           type: string
                           format: date-time
+                        tags:
+                          type: array
+                          description: Images only. The image's tag names, empty when it has none.
+                          items:
+                            type: string
+                          example: ["dog", "beach"]
                   pagination:
                     type: object
                     properties:
@@ -1166,6 +1368,346 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/v1/media/{mediaId}/tags:
+    post:
+      summary: Tag Media
+      description: >
+        Tags a stored image now and saves the tags on it. Charged per image at
+        your plan's usage rate, unless the same image was tagged before. Tags
+        you set yourself are kept.
+      tags:
+        - Image Tags
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          description: The image's ID.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The image's tags after tagging
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tagStatus:
+                    $ref: "#/components/schemas/TagStatus"
+                  tags:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SavedTag"
+                  cached:
+                    type: boolean
+                    description: True when the same image was tagged before; you weren't charged.
+        "400":
+          description: Not an image in this project, or its upload hasn't finished.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          description: >
+            The account has no credit left for tagging. The body carries
+            `code: "LIMIT_EXCEEDED"` and `featureKey: "image_taggings"`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: Tagging failed. Nothing was charged; try again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      summary: Get Media Tags
+      description: An image's saved tags, and whether background tagging has finished. Free.
+      tags:
+        - Image Tags
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          description: The image's ID.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The image's tags
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tagStatus:
+                    $ref: "#/components/schemas/TagStatus"
+                  tags:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SavedTag"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      summary: Set Media Tags
+      description: >
+        Replaces the image's tags with your list. Tags the image already has
+        keep their source and confidence; new ones are saved as yours. Send an
+        empty list to remove every tag. Free.
+      tags:
+        - Image Tags
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          description: The image's ID.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tags]
+              properties:
+                tags:
+                  type: array
+                  maxItems: 50
+                  description: >
+                    Up to 50 tags of letters, numbers, spaces and hyphens, each
+                    at most 64 characters. Stored lowercase; repeats are dropped.
+                  items:
+                    type: string
+                  example: ["red shoe", "summer sale"]
+      responses:
+        "200":
+          description: The saved tags
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tags:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SavedTag"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/tags:
+    get:
+      summary: List Tags
+      description: The project's tags with how many images carry each, most used first. Free.
+      tags:
+        - Image Tags
+      parameters:
+        - name: q
+          in: query
+          description: Only tags starting with this text, for autocomplete.
+          schema:
+            type: string
+            example: "sne"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 200
+      responses:
+        "200":
+          description: The project's tags
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tags:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                          example: "sneaker"
+                        imageCount:
+                          type: integer
+                          example: 12
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/media/{mediaId}/index:
+    post:
+      summary: Index Media
+      description: >
+        Indexes a stored image for similar-image and text search. Charged per
+        image at your plan's usage rate, unless the same image was indexed
+        before.
+      tags:
+        - Image Search
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          description: The image's ID.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The image is indexed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  indexStatus:
+                    $ref: "#/components/schemas/IndexStatus"
+                  cached:
+                    type: boolean
+                    description: True when the same image was indexed before; you weren't charged.
+        "400":
+          description: Not an image in this project, its upload hasn't finished, or it isn't a readable image.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          description: >
+            The account has no credit left for indexing. The body carries
+            `code: "LIMIT_EXCEEDED"` and `featureKey: "image_indexings"`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: Indexing failed. Nothing was charged; try again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Image search isn't available right now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/media/{mediaId}/similar:
+    get:
+      summary: Find Similar Media
+      description: >
+        The project's indexed images that look most like this one, best first.
+        The image itself isn't returned. Free. The image must be indexed first.
+      tags:
+        - Image Search
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          description: An indexed image's ID.
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: minScore
+          in: query
+          description: Leave out matches scoring below this, from 0 to 1.
+          schema:
+            type: number
+            minimum: 0
+            maximum: 1
+      responses:
+        "200":
+          description: Similar images, best first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assets:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SearchResult"
+        "400":
+          description: Not an image in this project, or not indexed yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/media/search:
+    get:
+      summary: Search Media
+      description: >
+        Finds the project's indexed images by a plain-language description,
+        best first. Works without tags. Free. Only indexed images can match.
+      tags:
+        - Image Search
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: What to find, e.g. "red sneakers on a white background". Up to 300 characters.
+          schema:
+            type: string
+            maxLength: 300
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: minScore
+          in: query
+          description: Leave out matches scoring below this, from 0 to 1.
+          schema:
+            type: number
+            minimum: 0
+            maximum: 1
+      responses:
+        "200":
+          description: Matching images, best first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assets:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SearchResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          description: The search couldn't run. Try again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Image search isn't available right now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/v1/folders:
     get:
       summary: List Folders

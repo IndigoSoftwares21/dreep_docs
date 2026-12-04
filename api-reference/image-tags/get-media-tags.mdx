@@ -1,0 +1,9 @@
+---
+title: "Get Media Tags"
+openapi: "GET /api/v1/media/{mediaId}/tags"
+---
+
+Returns an image's saved tags, your own first, then Dreep's by confidence.
+
+After an upload with `autoTag=true`, check `tagStatus` here to see when tagging
+has finished. See [the statuses](/guides/image-tags#tag-images-as-you-upload-them).

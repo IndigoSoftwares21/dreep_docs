@@ -1,0 +1,27 @@
+---
+title: "Tag Image"
+openapi: "POST /api/v1/image-tagging"
+---
+
+Returns what's in an image without storing it. To keep tags on an image you've
+uploaded, use [Tag Media](/api-reference/image-tags/tag-media).
+
+```bash
+curl -X POST "https://api.dreep.cloud/api/v1/image-tagging" \
+  -H "Authorization: Bearer drp_live_xxxxx" \
+  -F "file=@sneaker.jpg"
+```
+
+```json
+{
+  "tags": [
+    { "name": "sneaker", "confidence": 98.2 },
+    { "name": "shoe", "confidence": 98.2 },
+    { "name": "red", "confidence": 91.0 }
+  ],
+  "cached": false
+}
+```
+
+Charged per image, unless the same image was tagged before (`"cached": true`).
+See [Image Tags and Search](/guides/image-tags#billing).

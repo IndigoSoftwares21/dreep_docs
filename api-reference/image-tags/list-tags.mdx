@@ -1,0 +1,19 @@
+---
+title: "List Tags"
+openapi: "GET /api/v1/tags"
+---
+
+Every tag in the project with how many images carry it, most used first. Use it
+to build tag filters, or pass `q` for autocomplete:
+
+```bash
+curl "https://api.dreep.cloud/api/v1/tags?q=sne" \
+  -H "Authorization: Bearer drp_live_xxxxx"
+```
+
+```json
+{ "tags": [{ "name": "sneaker", "imageCount": 12 }, { "name": "sneakers", "imageCount": 3 }] }
+```
+
+To list the images behind a tag, pass it to
+[List Media](/api-reference/media/list-media#filtering-by-tag).

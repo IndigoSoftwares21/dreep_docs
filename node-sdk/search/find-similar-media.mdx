@@ -1,0 +1,26 @@
+---
+title: "Find Similar Media"
+description: "Find images that look like a stored image with dreep.findSimilarMedia()."
+---
+
+```ts
+const lookalikes = await dreep.findSimilarMedia({ id: asset.id, limit: 8 });
+// [{ id, filename, url, tags, score: 0.93, … }, …]
+```
+
+The image must be [indexed](/node-sdk/search/index-media) first, and isn't
+included in its own results. Free.
+
+## Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | **Required.** An indexed image's ID |
+| `limit` | `number` | Up to 100. Defaults to 20 |
+| `minScore` | `number` | Leave out matches scoring below this, from 0 to 1. Similar images usually score 0.8 and up |
+| `signal` | `AbortSignal` | Cancels the request |
+
+## Returns
+
+`SearchResult[]`, best first. Each is a [media item](/node-sdk/media/list-media)
+with its `tags` and a `score` up to 1.

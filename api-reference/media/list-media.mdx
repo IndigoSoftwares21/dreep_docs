@@ -27,3 +27,17 @@ doesn't look like an empty folder. See
 
 Each asset comes back with its `folder` path already resolved, so you don't
 need a second call to turn `folderId` into something readable.
+
+## Filtering by tag
+
+Pass `tags` as a comma-separated list. By default an image needs every tag; add
+`match=any` to accept images with at least one. Only images carry tags, so files
+are left out.
+
+```bash
+curl "https://api.dreep.cloud/api/v1/media?tags=dog,beach&match=any" \
+  -H "Authorization: Bearer drp_live_xxxxx"
+```
+
+Every image in the list carries a `tags` array, empty when it has none. See
+[Image Tags and Search](/guides/image-tags).

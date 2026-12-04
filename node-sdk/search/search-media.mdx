@@ -1,0 +1,26 @@
+---
+title: "Search Media"
+description: "Find images by describing them with dreep.searchMedia()."
+---
+
+```ts
+const results = await dreep.searchMedia({ query: "red sneakers on a white background" });
+// [{ id, filename, url, tags, score: 0.31, … }, …]
+```
+
+Only [indexed](/node-sdk/search/index-media) images can match. No tags needed.
+Free.
+
+## Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `query` | `string` | **Required.** What to find, in plain words. Up to 300 characters |
+| `limit` | `number` | Up to 100. Defaults to 20 |
+| `minScore` | `number` | Leave out matches scoring below this, from 0 to 1. Text matches usually score 0.2 to 0.35 |
+| `signal` | `AbortSignal` | Cancels the request |
+
+## Returns
+
+`SearchResult[]`, best first. Each is a [media item](/node-sdk/media/list-media)
+with its `tags` and a `score` up to 1.
