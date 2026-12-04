@@ -48,6 +48,7 @@
               "guides/byob-storage",
               "guides/text-extraction",
               "guides/image-tags",
+              "guides/image-search",
               "guides/webhooks"
             ]
           },
@@ -106,6 +107,14 @@
               "api-reference/image-tags/get-media-tags",
               "api-reference/image-tags/set-media-tags",
               "api-reference/image-tags/list-tags"
+            ]
+          },
+          {
+            "group": "Image Search",
+            "pages": [
+              "api-reference/image-search/index-media",
+              "api-reference/image-search/find-similar-media",
+              "api-reference/image-search/search-media"
             ]
           },
           {
@@ -191,6 +200,14 @@
               "node-sdk/tags/get-media-tags",
               "node-sdk/tags/set-media-tags",
               "node-sdk/tags/list-tags"
+            ]
+          },
+          {
+            "group": "Image Search",
+            "pages": [
+              "node-sdk/search/index-media",
+              "node-sdk/search/find-similar-media",
+              "node-sdk/search/search-media"
             ]
           },
           {

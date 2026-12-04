@@ -31,6 +31,7 @@ const upload = await dreep.presignUpload({
 | `presetKey` | `string` | A saved preset, applied on confirm |
 | `contentHash` | `string` | SHA-256 of the file — lets Dreep skip content it already has |
 | `autoTag` | `boolean` | Tag the image in the background once the upload is confirmed. Charged per image |
+| `autoIndex` | `boolean` | Index the image for similar and text search once the upload is confirmed. Charged per image |
 | `signal` | `AbortSignal` | Cancels the request |
 
 ## Returns
