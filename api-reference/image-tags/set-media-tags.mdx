@@ -1,0 +1,17 @@
+---
+title: "Set Media Tags"
+openapi: "PUT /api/v1/media/{mediaId}/tags"
+---
+
+Makes the list you send the image's tags. Anything not in the list is removed,
+including Dreep's own tags, so this is also how you correct a wrong tag.
+
+```bash
+curl -X PUT "https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b/tags" \
+  -H "Authorization: Bearer drp_live_xxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "tags": ["sneaker", "red shoe", "summer sale"] }'
+```
+
+Here `sneaker` keeps its confidence and stays an `ai` tag, while `red shoe` and
+`summer sale` are saved as `manual`. Send `{ "tags": [] }` to remove every tag.

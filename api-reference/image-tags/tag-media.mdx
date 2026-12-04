@@ -1,0 +1,28 @@
+---
+title: "Tag Media"
+openapi: "POST /api/v1/media/{mediaId}/tags"
+---
+
+Tags one of your stored images now and saves the tags on it. To tag images as
+they're uploaded instead, pass `autoTag=true` to
+[Upload Media](/api-reference/upload/upload-media).
+
+```bash
+curl -X POST "https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b/tags" \
+  -H "Authorization: Bearer drp_live_xxxxx"
+```
+
+```json
+{
+  "tags": [
+    { "name": "summer sale", "confidence": null, "source": "manual" },
+    { "name": "sneaker", "confidence": 98.2, "source": "ai" }
+  ],
+  "tagStatus": "done",
+  "cached": false
+}
+```
+
+Running it again replaces Dreep's tags. Tags you set with
+[Set Media Tags](/api-reference/image-tags/set-media-tags) are kept, and win
+when both have the same name.

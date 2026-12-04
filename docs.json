@@ -47,6 +47,7 @@
               "guides/presets",
               "guides/byob-storage",
               "guides/text-extraction",
+              "guides/image-tags",
               "guides/webhooks"
             ]
           },
@@ -95,6 +96,16 @@
             "icon": "eraser",
             "pages": [
               "api-reference/bg-remove/remove-background"
+            ]
+          },
+          {
+            "group": "Image Tags",
+            "pages": [
+              "api-reference/image-tags/tag-image",
+              "api-reference/image-tags/tag-media",
+              "api-reference/image-tags/get-media-tags",
+              "api-reference/image-tags/set-media-tags",
+              "api-reference/image-tags/list-tags"
             ]
           },
           {
@@ -170,6 +181,16 @@
             "icon": "eraser",
             "pages": [
               "node-sdk/bg-remove/remove-background"
+            ]
+          },
+          {
+            "group": "Image Tags",
+            "pages": [
+              "node-sdk/tags/tag-image",
+              "node-sdk/tags/tag-media",
+              "node-sdk/tags/get-media-tags",
+              "node-sdk/tags/set-media-tags",
+              "node-sdk/tags/list-tags"
             ]
           },
           {

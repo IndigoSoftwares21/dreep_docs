@@ -82,11 +82,9 @@ then serves the file. Poll the URL, as with
 
 ## Billing and limits
 
-Each conversion counts toward your plan's monthly document conversions:
-**Free** 100, **Starter** 2,000, **Pro** 10,000. Once those are used,
-conversions come from a +1,000 add-on pack ($4.99). If the same document was
-already converted the same way through its fetch URL, that result is reused
-for free.
+Each conversion is charged at your plan's usage rate, from your included
+usage or your credit. If the same document was already converted the same way
+through its fetch URL, that result is reused for free.
 
 | | Free | Starter and Pro |
 | :--- | :--- | :--- |
@@ -95,7 +93,7 @@ for free.
 | PDF to Word | Not included | Included |
 | PDF page images | Pages 1 to 5 | Any page |
 
-Going over a limit returns `402` with `code: "LIMIT_EXCEEDED"` and
+Running out of credit, or asking for a paid-only conversion on Free, returns `402` with `code: "LIMIT_EXCEEDED"` and
 `featureKey: "document_conversions_monthly"`. The saved result also counts
 toward your storage, so a full storage quota returns `402` too. A conversion
 only counts once the result is stored, so a failed request costs nothing.

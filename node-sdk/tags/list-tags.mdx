@@ -1,0 +1,27 @@
+---
+title: "List Tags"
+description: "List the project's tags with image counts using dreep.listTags()."
+---
+
+```ts
+const tags = await dreep.listTags();
+// [{ name: "sneaker", imageCount: 12 }, { name: "red", imageCount: 9 }, …]
+
+// Autocomplete
+const matches = await dreep.listTags({ search: "sne" });
+```
+
+Most used first. To list the images behind a tag, pass it to
+[`listMedia()`](/node-sdk/media/list-media#filtering-by-tag).
+
+## Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `search` | `string` | Only tags starting with this text |
+| `limit` | `number` | Up to 200. Defaults to `50` |
+| `signal` | `AbortSignal` | Cancels the request |
+
+## Returns
+
+`{ name: string; imageCount: number }[]`

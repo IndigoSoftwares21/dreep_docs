@@ -21,6 +21,8 @@ To walk every page without managing `page` yourself, use
 | `folder` | `string` | Slug path to list. Mutually exclusive with `folderId` |
 | `folderId` | `string` | UUID of the folder to list |
 | `recursive` | `boolean` | With a folder filter, include every subfolder beneath it |
+| `tags` | `string[]` | Only images carrying these tags, up to 10. Files never match |
+| `match` | `"all" \| "any"` | `all` (default) needs every tag, `any` needs one |
 | `signal` | `AbortSignal` | Cancels the request |
 
 ## Returns
@@ -38,6 +40,7 @@ To walk every page without managing `page` yourself, use
       folder: "avatars/2024",
       folderId: "78b52933-…",
       createdAt: "2026-08-12T19:13:43.473Z",
+      tags: ["dog", "beach"], // images only
     },
   ],
   pagination: { page: 1, limit: 20, total: 127 },
@@ -62,3 +65,15 @@ await dreep.listMedia({ folderId: "78b52933-…" });
 
 Only assets with status `ready` are listed, so a presigned upload that hasn't been
 [confirmed](/node-sdk/upload/confirm-upload) won't appear.
+
+## Filtering by tag
+
+```ts
+// Images carrying every tag
+await dreep.listMedia({ tags: ["dog", "beach"] });
+
+// Images carrying any of them
+await dreep.listMedia({ tags: ["dog", "cat"], match: "any" });
+```
+
+See [Image Tags and Search](/guides/image-tags) for how images get their tags.

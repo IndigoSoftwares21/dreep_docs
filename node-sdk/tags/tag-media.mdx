@@ -1,0 +1,31 @@
+---
+title: "Tag Media"
+description: "Tag a stored image and save the tags on it with dreep.tagMedia()."
+---
+
+```ts
+const { tags } = await dreep.tagMedia({ id: asset.id });
+// [{ name: "sneaker", confidence: 98.2, source: "ai" }, …]
+```
+
+To tag images as they're uploaded, pass `autoTag: true` to
+[`upload()`](/node-sdk/upload/upload-media) or
+[`presignUpload()`](/node-sdk/upload/create-presigned-upload) instead.
+
+## Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | **Required.** The image's ID |
+| `signal` | `AbortSignal` | Cancels the request |
+
+## Returns
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `tags` | `SavedTag[]` | The image's tags: `name`, `confidence` (`null` for yours) and `source` (`"ai"` or `"manual"`) |
+| `tagStatus` | `"done"` | Tagging finished |
+| `cached` | `boolean` | `true` when the same image was tagged before. You weren't charged again |
+
+Running it again replaces Dreep's tags. Tags you set with
+[`setMediaTags()`](/node-sdk/tags/set-media-tags) are kept.

@@ -26,6 +26,7 @@ const asset = await dreep.upload({
 | `autoCreateFolders` | `boolean` | Set `false` to require the path already exists |
 | `transform` | [`TransformParams`](/node-sdk/media/build-url#parameters) | Applied **before** storage |
 | `presetKey` | `string` | A saved preset, applied instead of `transform` |
+| `autoTag` | `boolean` | Tag the image in the background once it's stored. Charged per image. See [Image tags](/guides/image-tags) |
 | `signal` | `AbortSignal` | Cancels the upload |
 
 Omit `folder`, `key` and `folderId` and the asset lands in the project's default folder.
