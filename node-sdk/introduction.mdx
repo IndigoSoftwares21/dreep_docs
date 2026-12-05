@@ -86,6 +86,14 @@ dreep.url(asset, { width: 400 });
 | [`deletePreset()`](/node-sdk/presets/delete-preset) | Delete a preset | `DELETE /presets/:id` |
 | [`removeBackground()`](/node-sdk/bg-remove/remove-background) | Cut out the subject | `POST /bg-remove` |
 | [`extractText()`](/node-sdk/ocr/extract-text) | Run OCR | `POST /ocr` |
+| [`tagImage()`](/node-sdk/tags/tag-image) | Tag an image without storing it | `POST /image-tagging` |
+| [`tagMedia()`](/node-sdk/tags/tag-media) | Tag a stored image | `POST /media/:id/tags` |
+| [`getMediaTags()`](/node-sdk/tags/get-media-tags) | Read an image's tags | `GET /media/:id/tags` |
+| [`setMediaTags()`](/node-sdk/tags/set-media-tags) | Replace an image's tags | `PUT /media/:id/tags` |
+| [`listTags()`](/node-sdk/tags/list-tags) | The project's tags with counts | `GET /tags` |
+| [`indexMedia()`](/node-sdk/search/index-media) | Index an image for search | `POST /media/:id/index` |
+| [`findSimilarMedia()`](/node-sdk/search/find-similar-media) | Images that look alike | `GET /media/:id/similar` |
+| [`searchMedia()`](/node-sdk/search/search-media) | Find images by description | `GET /media/search` |
 | [`getUsage()`](/node-sdk/usage/get-usage) | Storage and object counts | `GET /usage` |
 
 Every method takes a single options object, so adding an argument never changes the order
