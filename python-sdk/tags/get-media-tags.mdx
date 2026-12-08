@@ -1,0 +1,43 @@
+---
+title: "Get Media Tags"
+description: "Read a stored image's tags with client.get_media_tags()."
+---
+
+```python
+result = client.get_media_tags(asset.id)
+
+result.tag_status  # "pending", "done", "failed" or "skipped"
+result.tags        # [SavedTag(name="beach", confidence=91.0, source="ai"), …]
+```
+
+## Signature
+
+```python
+client.get_media_tags(media_id, *, timeout=NOT_GIVEN) -> MediaTags
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `media_id` | `str` | **Required.** The image's `id` |
+| `timeout` | `float \| None` | Seconds for this call |
+
+## Returns
+
+A `MediaTags`:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `tags` | `list[SavedTag]` | Your own tags first, then Dreep's by confidence |
+| `tag_status` | `str \| None` | `pending`, `done`, `failed` or `skipped`. `None` when tagging was never asked for |
+
+`skipped` means the account had no credit left for tagging when the image was
+uploaded. Call [`tag_media()`](/python-sdk/tags/tag-media) to try again after topping up.
+
+```python
+if result.tag_status == "done":
+    ...
+```
+
+Free.
+
+`AsyncDreep.get_media_tags()` takes the same arguments and is awaited.

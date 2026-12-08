@@ -3,7 +3,7 @@ title: "Tools"
 description: "Every tool the Dreep MCP server exposes, what it does, and what it returns."
 ---
 
-The server registers 14 tools, or 16 with [deletes enabled](/mcp/configuration#deletes).
+The server registers 22 tools, or 24 with [deletes enabled](/mcp/configuration#deletes).
 Each carries a typed JSON schema listing every valid transform value, so the agent calls
 them correctly the first time.
 
@@ -12,7 +12,7 @@ them correctly the first time.
 | `upload_file` | Uploads an image, video, audio file or document from a local path or base64 content, optionally transforming it before storage. Files over 100 MB stream straight to storage | writes |
 | `create_upload_url` | Starts a presigned upload for bytes the server can't read (PUT them, then confirm) | writes |
 | `confirm_upload` | Finalizes a presigned upload and returns the asset | writes |
-| `list_media` | Lists assets with pagination, filtered by folder | read-only |
+| `list_media` | Lists assets with pagination, filtered by folder and tags | read-only |
 | `remove_background` | Cuts the subject out of an image and stores a transparent PNG or WebP | writes |
 | `extract_text` | OCR for images and PDFs | writes |
 | `convert_document` | Word ↔ PDF, Excel, PowerPoint, CSV, or a PDF page to PNG/JPEG | writes |
@@ -22,6 +22,14 @@ them correctly the first time.
 | `list_folders` | Lists folders with their paths and access control | read-only |
 | `create_preset` | Saves a named transform for reuse | writes |
 | `list_presets` | Lists saved presets | read-only |
+| `tag_image` | Tags an image without storing it | writes |
+| `tag_media` | Tags a stored image and saves the tags on it | writes |
+| `get_media_tags` | Reads a stored image's tags | read-only |
+| `set_media_tags` | Replaces a stored image's tags with your list | writes |
+| `list_tags` | Lists the project's tags with image counts | read-only |
+| `index_media` | Indexes an image for similar and text search | writes |
+| `find_similar_media` | Finds indexed images that look like a stored image | read-only |
+| `search_media` | Finds indexed images by a plain-language description | read-only |
 | `get_usage` | Storage used, and image, file and folder counts | read-only |
 | `delete_media` | Permanently deletes an asset. **Only when `DREEP_MCP_ALLOW_DELETE` is set** | destructive |
 | `delete_preset` | Deletes a preset. **Only when `DREEP_MCP_ALLOW_DELETE` is set** | destructive |
@@ -45,6 +53,8 @@ marked destructive so clients ask you first.
 | `key` | `string` | Full object key. Mutually exclusive with `folder` |
 | `folder_id` | `string` | UUID of an existing folder |
 | `auto_create_folders` | `boolean` | `false` to require the path already exists |
+| `auto_tag` | `boolean` | Tag the image in the background once it's stored. Charged per image |
+| `auto_index` | `boolean` | Index the image for similar and text search once it's stored. Charged per image |
 | `transform` | `object` | Applied **before** storage |
 | `preset_key` | `string` | A saved preset, applied instead of `transform` |
 
@@ -54,8 +64,8 @@ Returns the asset: `id`, `url`, `format`, `width`, `height`, `size_bytes`, `stat
 ### create_upload_url and confirm_upload
 
 For bytes the server can't read. `create_upload_url` takes `content_type` and `size_bytes`
-(both required) plus the usual destination arguments, and returns an `id` and a short-lived
-`upload_url`. PUT the bytes there with exactly that content type and size, then call
+(both required) plus the usual destination arguments, including `auto_tag` and `auto_index`,
+and returns an `id` and a short-lived `upload_url`. PUT the bytes there with exactly that content type and size, then call
 `confirm_upload` with the `id`.
 
 A conflict error from `confirm_upload` means the bytes haven't landed yet: retry the
@@ -65,8 +75,9 @@ confirm, not the PUT.
 
 ### list_media
 
-`folder`, `folder_id`, `recursive`, `page`, `limit`. Returns assets with their pagination
-totals. Unconfirmed presigned uploads are not listed.
+`folder`, `folder_id`, `recursive`, `tags`, `match`, `page`, `limit`. Returns assets with
+their pagination totals. Unconfirmed presigned uploads are not listed. `tags` takes up to
+ten tag names; `match` is `all` (default) or `any`. Only images carry tags.
 
 ### build_delivery_url
 
@@ -89,6 +100,53 @@ Takes `asset_id`, `url` and `expires_in_seconds` (all required), plus an optiona
 Takes `media_id`. Registered only when `DREEP_MCP_ALLOW_DELETE` is set, and marked
 destructive so clients confirm it. Permanent: existing URLs, signed ones included, stop
 resolving.
+
+## Image tags
+
+Tagging labels an image with what is in it. Tags power the `tags` filter on `list_media`
+and the project-wide tag list.
+
+### tag_image
+
+Takes `path` or `content_base64`, plus `filename` and `min_confidence` (0 to 100). Returns
+`tags` — each with `name` and `confidence` — and `cached`. Charged per image unless the same
+image was tagged before. Nothing is stored.
+
+### tag_media, get_media_tags and set_media_tags
+
+All take `media_id`. `tag_media` tags the image now and saves the tags, returning
+`tag_status`, `tags` and `cached`; running it again replaces Dreep's tags but keeps yours.
+`get_media_tags` reads them back with `tag_status` (`pending`, `done`, `failed` or
+`skipped`) and is free. `set_media_tags` takes `tags` — up to 50 names of letters, numbers,
+spaces and hyphens — replaces the whole list, and is free; an empty list clears it.
+
+Tags set by hand are kept when Dreep tags the image again.
+
+### list_tags
+
+Takes `query` (only tags starting with this text, for autocomplete) and `limit` (up to 200).
+Returns `tags`, each with `name` and `image_count`, most used first. Free.
+
+## Image search
+
+Search finds stored images by what they look like or by a description, once they are
+indexed.
+
+### index_media
+
+Takes `media_id`. Returns `index_status` and `cached`. Charged per image unless already
+indexed. Uploads can pass `auto_index` instead.
+
+### find_similar_media and search_media
+
+`find_similar_media` takes `media_id` — an indexed image, not returned in its own results —
+plus `limit` (up to 100) and `min_score` (0 to 1). Similar images usually score 0.8 and up.
+
+`search_media` takes `query` (up to 300 characters) plus `limit` and `min_score`. It works
+without tags; text matches usually score 0.2 to 0.35.
+
+Both return `assets`, best first, each a media item with its `tags` and a `score`. Both are
+free.
 
 ## Processing
 

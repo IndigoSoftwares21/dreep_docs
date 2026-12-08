@@ -23,6 +23,8 @@ client.list_media(
     folder=None,
     folder_id=None,
     recursive=None,
+    tags=None,
+    match=None,
     timeout=NOT_GIVEN,
 ) -> MediaPage
 ```
@@ -34,6 +36,17 @@ client.list_media(
 | `folder` | `str` | Slug path to list |
 | `folder_id` | `str` | UUID of the folder to list. Mutually exclusive with `folder` |
 | `recursive` | `bool` | Include assets in subfolders |
+| `tags` | `Sequence[str]` | Only images carrying these tags, up to 10. Files never match |
+| `match` | `"all" \| "any"` | `all` (default) needs every tag, `any` needs one |
+
+## Filtering by tag
+
+```python
+page = client.list_media(tags=["sneaker", "red"], match="any")
+```
+
+Every image in the list carries its `tags`, empty when it has none. To find images by a
+description instead, use [`search_media()`](/python-sdk/search/search-media).
 
 ## Returns
 
@@ -55,6 +68,7 @@ item.asset_type  # "image"
 item.folder      # "courses"
 item.folder_id   # "78b52933-…"
 item.created_at  # datetime
+item.tags        # ["sneaker", "red"] — images only, empty when untagged
 ```
 
 `MediaPage` also supports `len(page)` and iteration over its assets:

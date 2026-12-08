@@ -1,0 +1,42 @@
+---
+title: "Find Similar Media"
+description: "Find images that look like a stored image with client.find_similar_media()."
+---
+
+```python
+lookalikes = client.find_similar_media(asset.id, limit=8)
+
+for result in lookalikes:
+    print(result.filename, result.score, result.tags)
+```
+
+The image must be [indexed](/python-sdk/search/index-media) first, and isn't
+included in its own results.
+
+Finding similar images is free. Indexing is charged per image.
+
+## Signature
+
+```python
+client.find_similar_media(
+    media_id,
+    *,
+    limit=None,
+    min_score=None,
+    timeout=NOT_GIVEN,
+) -> list[SearchResult]
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `media_id` | `str` | **Required.** An indexed image's `id` |
+| `limit` | `int` | Up to 100. Defaults to `20` |
+| `min_score` | `float` | Leave out matches scoring below this, from 0 to 1. Similar images usually score 0.8 and up |
+| `timeout` | `float \| None` | Seconds for this call |
+
+## Returns
+
+`list[SearchResult]`, best first. Each is a
+[media item](/python-sdk/media/list-media#returns) with its `tags` and a `score` up to 1.
+
+`AsyncDreep.find_similar_media()` takes the same arguments and is awaited.
