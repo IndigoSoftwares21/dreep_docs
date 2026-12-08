@@ -296,6 +296,24 @@
             ]
           },
           {
+            "group": "Image Tags",
+            "pages": [
+              "python-sdk/tags/tag-image",
+              "python-sdk/tags/tag-media",
+              "python-sdk/tags/get-media-tags",
+              "python-sdk/tags/set-media-tags",
+              "python-sdk/tags/list-tags"
+            ]
+          },
+          {
+            "group": "Image Search",
+            "pages": [
+              "python-sdk/search/index-media",
+              "python-sdk/search/find-similar-media",
+              "python-sdk/search/search-media"
+            ]
+          },
+          {
             "group": "Documents",
             "icon": "file-lines",
             "pages": [

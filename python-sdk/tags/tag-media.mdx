@@ -1,0 +1,42 @@
+---
+title: "Tag Media"
+description: "Tag a stored image and save the tags on it with client.tag_media()."
+---
+
+```python
+result = client.tag_media(asset.id)
+
+result.tag_status  # "done"
+result.cached      # False
+result.tags        # [SavedTag(name="sneaker", confidence=98.2, source="ai"), …]
+```
+
+To tag images as they're uploaded, pass `auto_tag=True` to
+[`upload()`](/python-sdk/upload/upload-media) or
+[`presign_upload()`](/python-sdk/upload/create-presigned-upload) instead.
+
+## Signature
+
+```python
+client.tag_media(media_id, *, timeout=NOT_GIVEN) -> TaggedMedia
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `media_id` | `str` | **Required.** The image's `id` |
+| `timeout` | `float \| None` | Seconds for this call |
+
+## Returns
+
+A `TaggedMedia`:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `tags` | `list[SavedTag]` | The image's tags: `name`, `confidence` (`None` for yours) and `source` (`"ai"` or `"manual"`) |
+| `tag_status` | `str` | `done` when tagging finished |
+| `cached` | `bool` | `True` when the same image was tagged before. You weren't charged again |
+
+Running it again replaces Dreep's tags. Tags you set with
+[`set_media_tags()`](/python-sdk/tags/set-media-tags) are kept.
+
+`AsyncDreep.tag_media()` takes the same arguments and is awaited.

@@ -25,6 +25,8 @@ client.upload(
     key=None,
     folder_id=None,
     auto_create_folders=None,
+    auto_tag=None,
+    auto_index=None,
     transform=None,
     preset_key=None,
     timeout=NOT_GIVEN,
@@ -40,6 +42,8 @@ client.upload(
 | `key` | `str` | Full object key (folder path + filename). Mutually exclusive with `folder` |
 | `folder_id` | `str` | UUID of an existing folder |
 | `auto_create_folders` | `bool` | `False` to require the path already exists |
+| `auto_tag` | `bool` | Tag the image in the background once it's stored. Charged per image. See [Image tags](/guides/image-tags) |
+| `auto_index` | `bool` | Index the image for similar and text search once it's stored. Charged per image. See [Image search](/guides/image-search) |
 | `transform` | [`Transform`](/python-sdk/media/build-url#parameters) | Applied **before** storage |
 | `preset_key` | `str` | A saved preset, applied instead of `transform` |
 | `timeout` | `float \| None` | Seconds for this call. Uploads have no default limit |
@@ -65,7 +69,25 @@ asset.folder             # "marketing/2026"
 asset.folder_id          # "78b52933-…"
 asset.project_id         # "3ca76fa8-…"
 asset.created_at         # datetime(2026, 8, 16, 18, 53, 29, tzinfo=timezone.utc)
+asset.tag_status         # "pending" — images only, when auto_tag was set
+asset.index_status       # "pending" — images only, when auto_index was set
 ```
+
+## Tagging and indexing on upload
+
+Pass `auto_tag=True`, `auto_index=True`, or both, to start the work in the background
+once the file is stored. Both are charged per image, and each returns a status on the
+asset:
+
+```python
+asset = client.upload(Path("hero.jpg"), auto_tag=True, auto_index=True)
+
+asset.tag_status    # "pending"
+asset.index_status  # "pending"
+```
+
+Poll [`get_media_tags()`](/python-sdk/tags/get-media-tags) for the tags, and
+[`search_media()`](/python-sdk/search/search-media) once indexing finishes.
 
 ## Transforming on upload
 

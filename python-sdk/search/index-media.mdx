@@ -1,0 +1,39 @@
+---
+title: "Index Media"
+description: "Index a stored image for similar and text search with client.index_media()."
+---
+
+```python
+result = client.index_media(asset.id)
+
+result.index_status  # "done"
+result.cached        # False
+```
+
+To index images as they're uploaded, pass `auto_index=True` to
+[`upload()`](/python-sdk/upload/upload-media) or
+[`presign_upload()`](/python-sdk/upload/create-presigned-upload) instead.
+
+## Signature
+
+```python
+client.index_media(media_id, *, timeout=NOT_GIVEN) -> IndexedMedia
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `media_id` | `str` | **Required.** The image's `id` |
+| `timeout` | `float \| None` | Seconds for this call |
+
+## Returns
+
+An `IndexedMedia`:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `index_status` | `str` | `done` when the image can be searched |
+| `cached` | `bool` | `True` when the same image was indexed before. You weren't charged again |
+
+Indexing is charged per image. See [billing](/guides/image-search#billing).
+
+`AsyncDreep.index_media()` takes the same arguments and is awaited.

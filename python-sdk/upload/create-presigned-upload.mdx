@@ -28,6 +28,8 @@ client.upload_presigned(
     key=None,
     folder_id=None,
     auto_create_folders=None,
+    auto_tag=None,
+    auto_index=None,
     transform=None,
     preset_key=None,
     content_hash=None,
@@ -72,6 +74,8 @@ client.presign_upload(
     key=None,
     folder_id=None,
     auto_create_folders=None,
+    auto_tag=None,
+    auto_index=None,
     format=None,
     preset_key=None,
     content_hash=None,
@@ -84,6 +88,8 @@ client.presign_upload(
 | `content_type` | `str` | **Required.** MIME type. The `PUT` must send exactly this |
 | `size_bytes` | `int` | **Required.** Exact size. The `PUT` must match it |
 | `filename` | `str` | Name to store it under |
+| `auto_tag` | `bool` | Tag the image once confirmed. Charged per image |
+| `auto_index` | `bool` | Index the image for search once confirmed. Charged per image |
 | `format` | `str` | Convert on confirm |
 | `content_hash` | `str` | Hex SHA-256 of the content, to skip bytes Dreep already has |
 

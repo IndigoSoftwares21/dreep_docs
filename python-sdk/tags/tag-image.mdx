@@ -1,0 +1,47 @@
+---
+title: "Tag Image"
+description: "Find out what's in an image with client.tag_image(), without storing it."
+---
+
+```python
+from pathlib import Path
+
+result = client.tag_image(Path("shoe.jpg"))
+
+[tag.name for tag in result.tags]  # ["sneaker", "shoe", "red"]
+result.cached  # False
+```
+
+To keep tags on an image you've uploaded, use [`tag_media()`](/python-sdk/tags/tag-media).
+
+## Signature
+
+```python
+client.tag_image(
+    file,
+    *,
+    filename=None,
+    min_confidence=None,
+    timeout=NOT_GIVEN,
+) -> TaggedImage
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `file` | `bytes \| Path \| BinaryIO` | **Required.** The image to tag. HEIC and AVIF work too |
+| `filename` | `str` | Needed when the source carries no name, such as `bytes` |
+| `min_confidence` | `float` | Leave out tags Dreep is less sure of than this, from 0 to 100 |
+| `timeout` | `float \| None` | Seconds for this call. Uploads have no default limit |
+
+## Returns
+
+A `TaggedImage`:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `tags` | `list[ImageTag]` | Lowercase `name`, and `confidence` from 0 to 100 |
+| `cached` | `bool` | `True` when the same image was tagged before. You weren't charged again |
+
+Charged per image. See [Image Tags and Search](/guides/image-tags#billing).
+
+`AsyncDreep.tag_image()` takes the same arguments and is awaited.

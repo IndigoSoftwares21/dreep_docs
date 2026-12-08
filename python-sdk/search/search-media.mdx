@@ -1,0 +1,41 @@
+---
+title: "Search Media"
+description: "Find images by describing them with client.search_media()."
+---
+
+```python
+results = client.search_media("red sneakers on a white background")
+
+for result in results:
+    print(result.filename, result.score)
+```
+
+Only [indexed](/python-sdk/search/index-media) images can match. No tags needed.
+
+Searching is free. Indexing is charged per image.
+
+## Signature
+
+```python
+client.search_media(
+    query,
+    *,
+    limit=None,
+    min_score=None,
+    timeout=NOT_GIVEN,
+) -> list[SearchResult]
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `query` | `str` | **Required.** What to find, in plain words. Up to 300 characters |
+| `limit` | `int` | Up to 100. Defaults to `20` |
+| `min_score` | `float` | Leave out matches scoring below this, from 0 to 1. Text matches usually score 0.2 to 0.35 |
+| `timeout` | `float \| None` | Seconds for this call |
+
+## Returns
+
+`list[SearchResult]`, best first. Each is a
+[media item](/python-sdk/media/list-media#returns) with its `tags` and a `score` up to 1.
+
+`AsyncDreep.search_media()` takes the same arguments and is awaited.

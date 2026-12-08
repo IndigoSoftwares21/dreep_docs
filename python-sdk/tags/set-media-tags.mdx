@@ -1,0 +1,38 @@
+---
+title: "Set Media Tags"
+description: "Replace a stored image's tags with your own list using client.set_media_tags()."
+---
+
+```python
+tags = client.set_media_tags(
+    asset.id,
+    tags=["sneaker", "red shoe", "summer sale"],
+)
+```
+
+The list becomes the image's tags, and anything not in it is removed. Tags the
+image already has keep their source and confidence; new ones are saved as
+`manual`. Pass an empty list to remove every tag. Free.
+
+## Signature
+
+```python
+client.set_media_tags(
+    media_id,
+    *,
+    tags,
+    timeout=NOT_GIVEN,
+) -> list[SavedTag]
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `media_id` | `str` | **Required.** The image's `id` |
+| `tags` | `Sequence[str]` | **Required.** Up to 50 tags of letters, numbers, spaces and hyphens, at most 64 characters each. Stored lowercase |
+| `timeout` | `float \| None` | Seconds for this call |
+
+## Returns
+
+The image's saved tags, as `list[SavedTag]`.
+
+`AsyncDreep.set_media_tags()` takes the same arguments and is awaited.

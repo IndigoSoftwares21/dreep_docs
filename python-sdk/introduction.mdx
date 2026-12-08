@@ -120,6 +120,14 @@ ownership of it.
 | [`extract_text()`](/python-sdk/ocr/extract-text) | Run OCR | `POST /ocr` |
 | [`fetch_text()`](/python-sdk/ocr/extract-text#fetch-text) | OCR text of a stored asset | `GET fetch/{id}?format=txt` |
 | [`convert_document()`](/python-sdk/documents/convert-document) | Convert a document | `POST /convert` |
+| [`tag_image()`](/python-sdk/tags/tag-image) | Tag an image without storing it | `POST /image-tagging` |
+| [`tag_media()`](/python-sdk/tags/tag-media) | Tag a stored image and save the tags | `POST /media/{id}/tags` |
+| [`get_media_tags()`](/python-sdk/tags/get-media-tags) | Read a stored image's tags | `GET /media/{id}/tags` |
+| [`set_media_tags()`](/python-sdk/tags/set-media-tags) | Replace a stored image's tags | `PUT /media/{id}/tags` |
+| [`list_tags()`](/python-sdk/tags/list-tags) | List project tags with counts | `GET /tags` |
+| [`index_media()`](/python-sdk/search/index-media) | Index an image for search | `POST /media/{id}/index` |
+| [`find_similar_media()`](/python-sdk/search/find-similar-media) | Find images that look alike | `GET /media/{id}/similar` |
+| [`search_media()`](/python-sdk/search/search-media) | Find images by description | `GET /media/search` |
 | [`get_usage()`](/python-sdk/usage/get-usage) | Storage and object counts | `GET /usage` |
 
 Every method takes keyword-only arguments after the file, so adding an argument never

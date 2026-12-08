@@ -1,0 +1,38 @@
+---
+title: "List Tags"
+description: "List the project's tags with image counts using client.list_tags()."
+---
+
+```python
+tags = client.list_tags()
+# [TagCount(name="sneaker", image_count=12), TagCount(name="red", image_count=9), …]
+
+# Autocomplete
+matches = client.list_tags(query="sne")
+```
+
+Most used first. To list the images behind a tag, pass it to
+[`list_media()`](/python-sdk/media/list-media#filtering-by-tag).
+
+## Signature
+
+```python
+client.list_tags(
+    *,
+    query=None,
+    limit=None,
+    timeout=NOT_GIVEN,
+) -> list[TagCount]
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `query` | `str` | Only tags starting with this text |
+| `limit` | `int` | Up to 200. Defaults to `50` |
+| `timeout` | `float \| None` | Seconds for this call |
+
+## Returns
+
+`list[TagCount]`, each with `name` and `image_count`.
+
+`AsyncDreep.list_tags()` takes the same arguments and is awaited.
