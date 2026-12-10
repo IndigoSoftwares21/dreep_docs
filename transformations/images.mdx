@@ -1,117 +1,167 @@
 ---
-title: 'Image Transformations'
-description: 'Dynamically resize, crop, and convert images on the fly via query parameters.'
+title: "Image transformations"
+sidebarTitle: "Images"
+description: "Resize, crop, convert and style images by adding parameters to their URL."
 ---
 
-Dreep uses a high-performance image processing engine (powered by Sharp) to transform images seamlessly at the CDN edge.
+Add parameters to an image's delivery URL and Dreep returns a new version of it. The
+original is never changed, and each version is cached after the first request.
 
-You can combine any of the following query parameters onto your public or signed image URLs. The transformed image will be generated on the first request and aggressively cached globally.
+```text
+https://cdn.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b-8a8b-123456789abc.jpg?width=384&format=webp
+```
 
----
+Every example on this page was made from the image below with Dreep's own image pipeline,
+so what you see is what the URL returns.
 
-## 1. Dimensions & Sizing
+<Frame caption="The original, 1600 × 1067 px">
+  <img src="/images/transforms/original.webp" alt="An illustrated sunset over mountains and a lake, with a small sailing boat" />
+</Frame>
 
-Resize your images by specifying the `width` and/or `height`.
+## All parameters
 
-| Parameter | Description | Try It |
+| Parameter | Values | What it does |
 | :--- | :--- | :--- |
-| `width` | Target width in pixels. If height is omitted, the aspect ratio is preserved. | `?width=500` |
-| `height` | Target height in pixels. If width is omitted, the aspect ratio is preserved. | `?height=300` |
+| `width`, `height` | 1 to 4000 | Size in pixels. With one of them, the other keeps the aspect ratio |
+| `fit` | `cover`, `contain`, `fill`, `inside`, `outside` | How the image fits when you give both `width` and `height` |
+| `gravity` | compass points, `center`, `attention`, `entropy` | Which part to keep when `fit=cover` crops |
+| `crop` | `left,top,width,height` | Cut out an exact region before resizing |
+| `format` | `jpeg`, `png`, `webp`, `avif`, `gif`, `tiff` | Output format. Without it, the source format is kept (HEIC and HEIF become WebP) |
+| `quality` | 1 to 100 | Compression for lossy formats. Defaults to 80 |
+| `dpr` | 1 to 3 | Multiplies `width` and `height` for high-density screens |
+| `blur` | 0.3 to 100 | Gaussian blur strength |
+| `rotate` | `90`, `180`, `270` | Rotate clockwise |
+| `radius` | 1 to 2000, or `max` | Round the corners. `max` makes a circle or oval |
+| `bg` | hex without `#`, such as `ffffff` | Colour behind transparent areas, `contain` padding and rounded corners |
+| `p` | a preset key | Apply a saved [preset](/guides/presets) |
 
-Dreep rounds dimensions in URL query parameters up to supported sizes. Use an [image preset](/guides/presets#exact-image-dimensions) to save exact dimensions such as 1600 px wide or a 240 × 240 crop.
+Parameters can be in any order. The same parameters also work in the path, Cloudinary
+style: see [Fetch with path transforms](/api-reference/media/fetch-media-path-transforms).
 
-### Crop & Fit (`fit`)
-When specifying both `width` and `height`, you can control how the image fits within those dimensions using the `fit` parameter.
+## Sizes are rounded
 
-| Value | Description |
-| :--- | :--- |
-| `cover` *(default)* | Crops the image to fill the exact dimensions while preserving aspect ratio. |
-| `contain` | Resizes the image to fit *inside* the dimensions without cropping. May leave letterboxing. |
-| `fill` | Stretches the image to exactly match the dimensions, ignoring aspect ratio. |
-| `inside` | Resizes to be as large as possible while staying within the dimensions, preserving aspect ratio. |
-| `outside` | Resizes to be as small as possible while still covering the dimensions. |
+To keep the number of stored versions small, Dreep rounds some values:
 
-**Example:**
-```text
-https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.jpg?width=400&height=400&fit=contain
-```
+- `width` and `height` round **up** to the next of 16, 32, 64, 128, 256, 384, 512, 640, 750,
+  828, 960, 1080, 1200, 1440, 1920, 2160, 2560, 3200, 3840 or 4000.
+- `quality` rounds to the nearest of 50, 65, 75, 85, 95 or 100.
+- `dpr` rounds up to 1, 2 or 3.
 
-### Explicit Crop (`crop`)
-If you need exact pixel-perfect control over the crop, you can specify coordinates directly instead of using `fit`.
+So `width=400` returns a 512 px image. When you need exact dimensions, such as a 1200 × 630
+social image, save them in a [preset](/guides/presets#exact-image-dimensions) and use
+`?p=your-preset`.
 
-| Parameter | Format | Description | Try It |
-| :--- | :--- | :--- | :--- |
-| `crop` | `left,top,width,height` | Extracts a region from the image based on pixel coordinates. | `?crop=10,20,100,100` |
+## Resize
 
-**Example:**
-Extract a 200x200 square starting 50px from the left and 100px from the top:
-```text
-https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.jpg?crop=50,100,200,200
-```
+Give a `width` or a `height`, and the other side follows the aspect ratio.
 
----
+Dreep only makes images smaller. Asking for a size larger than the original returns the
+original size.
 
-## 2. Formatting & Quality
+<Frame caption="?width=384">
+  <img src="/images/transforms/width-384.webp" alt="The sunset resized to 384 px wide" />
+</Frame>
 
-Convert image types and compress them for optimal web delivery. Supported source image formats include **JPEG**, **PNG**, **WebP**, **GIF**, **TIFF**, **BMP**, **HEIC/HEIF**, and **SVG**.
+## Fit
 
-| Parameter | Description | Try It |
-| :--- | :--- | :--- |
-| `format` | The target image output format. Valid options: `jpeg`, `png`, `webp`, `avif`, `tiff`, `gif`. | `?format=webp` |
-| `quality` | Compression quality (1-100). Default is 80. Lower values reduce file size. | `?quality=60` |
+With both `width` and `height`, `fit` decides what happens when the shapes don't match.
+These are all `?width=384&height=384`:
 
-<Note>
-**Conversion Boundaries**: Image conversions must remain within the image family (`jpeg`, `png`, `webp`, `avif`, `tiff`, `gif`). Requesting video output formats (such as `mp4` or `webm`) on image assets is strictly blocked and returns an error.
-</Note>
+<Columns cols={2}>
+  <Frame caption="fit=cover (default): fills the box and crops the overflow">
+    <img src="/images/transforms/fit-cover.webp" alt="A square crop of the sunset" />
+  </Frame>
+  <Frame caption="fit=contain&bg=f4f4f5: fits inside and pads the rest">
+    <img src="/images/transforms/fit-contain.webp" alt="The full sunset inside a grey square" />
+  </Frame>
+  <Frame caption="fit=fill: stretches to the exact box">
+    <img src="/images/transforms/fit-fill.webp" alt="The sunset squashed into a square" />
+  </Frame>
+  <Frame caption="fit=inside: as large as possible within the box, no padding">
+    <img src="/images/transforms/fit-inside.webp" alt="The sunset at 384 by 256" />
+  </Frame>
+</Columns>
 
-**Example:**
-Serve a high-efficiency WebP image at 75% quality:
-```text
-https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.png?format=webp&quality=75
-```
+`fit=outside` is the opposite of `inside`: the smallest size that still covers the box.
 
----
+## Gravity
 
-## 3. Position & Focal Point
+When `fit=cover` crops, `gravity` picks what stays. Compass points (`north`, `southeast`
+and so on) keep that edge. `attention` keeps the most eye-catching area, such as faces or
+bright, high-contrast spots, and `entropy` keeps the most detailed area.
 
-When using `fit=cover` or cropping, you can specify which part of the image should be kept in view using the `gravity` parameter.
+<Columns cols={3}>
+  <Frame caption="gravity=center">
+    <img src="/images/transforms/gravity-center.webp" alt="A centred square crop" />
+  </Frame>
+  <Frame caption="gravity=west">
+    <img src="/images/transforms/gravity-west.webp" alt="A square crop from the left edge" />
+  </Frame>
+  <Frame caption="gravity=attention">
+    <img src="/images/transforms/gravity-attention.webp" alt="A square crop around the sun" />
+  </Frame>
+</Columns>
 
-| Parameter | Value Options | Description |
-| :--- | :--- | :--- |
-| `gravity` | `north`, `northeast`, `east`, `southeast`, `south`, `southwest`, `west`, `northwest`, `center`, `attention`, `entropy` | Determines the focal point during a crop. `attention` uses AI-based focal point detection. |
+## Crop an exact region
 
-**Example:**
-Crop a square thumbnail but prioritize the most "interesting" part of the image (often faces/high contrast areas):
-```text
-https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.jpg?width=256&height=256&fit=cover&gravity=attention
-```
+`crop=left,top,width,height` cuts out a region in pixels of the original, before any
+resize. Use it when you know exactly where the subject is, such as a crop your users chose.
 
----
+<Frame caption="?crop=900,420,400,400&width=384">
+  <img src="/images/transforms/crop.webp" alt="A close crop of the sun behind the mountains" />
+</Frame>
 
-## 4. Effects & Adjustments
+## Format and quality
 
-Apply visual effects to the image.
+Convert with `format`. `webp` and `avif` are usually much smaller than `jpeg` and `png` for
+the same look. Images can only convert to other image formats: asking for `mp4` on an image
+returns `400`.
 
-| Parameter | Type | Description | Try It |
-| :--- | :--- | :--- | :--- |
-| `blur` | number (0.3 - 100) | Applies a Gaussian blur. Great for placeholder images. | `?blur=10` |
-| `rotate` | `90`, `180`, `270` | Rotates the image by the specified angle. | `?rotate=90` |
-| `dpr` | number (1-3) | Device Pixel Ratio. Multiplies the requested dimensions by this number. | `?width=100&dpr=2` |
-| `radius` | `max` or number (1-2000) | Rounds the corners of the image. Use `max` for a perfect circle/oval. | `?radius=max` |
-| `bg` | hex string (without #) | Background color. Used for `contain` padding, or filling behind transparent corners when applying `radius` to formats without alpha (like JPEG). | `?bg=ff0000` |
+Lower `quality` makes smaller files with more visible compression.
 
-**Example:**
-Create a heavily blurred low-quality placeholder:
-```text
-https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.jpg?width=50&quality=10&blur=20
-```
+<Columns cols={2}>
+  <Frame caption="format=jpeg&quality=50: 4.6 KB">
+    <img src="/images/transforms/quality-50.jpg" alt="The sunset at quality 50" />
+  </Frame>
+  <Frame caption="format=jpeg&quality=95: 14.7 KB">
+    <img src="/images/transforms/quality-95.jpg" alt="The sunset at quality 95" />
+  </Frame>
+</Columns>
 
----
+Accepted source formats are JPEG, PNG, WebP, GIF, TIFF, BMP, HEIC, HEIF and SVG.
 
-## Combining Parameters
+## Device pixel ratio
 
-You can chain as many parameters as you need. Order does not matter.
+`dpr` multiplies the size for sharp images on high-density screens. `width=384&dpr=2`
+returns a 768 px image for a slot that is 384 px wide on the page. See
+[responsive images](/transformations/recipes#responsive-images) for using it with `srcset`.
 
-```text
-https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.jpg?width=1200&height=630&fit=cover&format=avif&quality=85&gravity=attention
-```
+## Effects
+
+<Columns cols={2}>
+  <Frame caption="blur=20">
+    <img src="/images/transforms/blur.webp" alt="A blurred sunset" />
+  </Frame>
+  <Frame caption="rotate=90">
+    <img src="/images/transforms/rotate-90.webp" alt="The sunset rotated a quarter turn clockwise" />
+  </Frame>
+  <Frame caption="radius=40&format=png">
+    <img src="/images/transforms/radius-40.png" alt="The sunset with rounded corners" />
+  </Frame>
+  <Frame caption="width=384&height=384&radius=max&format=png">
+    <img src="/images/transforms/radius-max.png" alt="The sunset cropped to a circle" />
+  </Frame>
+</Columns>
+
+Rounded corners stay transparent in `png`, `webp` and `avif`. In `jpeg`, which has no
+transparency, they are filled with `bg`, or white if you don't set it.
+
+`bg` also colours transparent areas, which is how you put a
+[background-removed](/guides/background-removal) cutout on any colour.
+
+## Next
+
+- [Recipes](/transformations/recipes) for avatars, placeholders, social images and
+  responsive images
+- [Presets](/guides/presets) to save a set of parameters under one name
+- [Signed URLs](/security/signed-urls) to transform files in signed folders

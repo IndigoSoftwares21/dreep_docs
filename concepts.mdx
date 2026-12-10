@@ -1,0 +1,121 @@
+---
+title: "Core concepts"
+sidebarTitle: "Core concepts"
+description: "Projects, assets, folders, delivery URLs and caching: the ideas the rest of the docs build on."
+---
+
+## Projects
+
+Everything in Dreep belongs to a project: its files, folders, API keys, URL signing secret
+and usage. A key from one project can't see another project's files.
+
+Each project starts with a default folder named after it. Uploads that don't name a folder
+go there, and it is public.
+
+## Assets
+
+An asset is one stored file. Uploading returns it:
+
+```json
+{
+  "id": "2f928a3f-1d2a-4a2b-8a8b-123456789abc",
+  "url": "https://cdn.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b-8a8b-123456789abc.jpg",
+  "mimetype": "image/jpeg",
+  "status": "ready"
+}
+```
+
+- `id` is a UUID. Use it in API calls, such as deleting or tagging the asset.
+- `url` is where the file is served from. Store it, or store the `id` and let an SDK build
+  the URL.
+
+What you can do with an asset depends on its kind:
+
+| Kind | Examples | What Dreep can do |
+| :--- | :--- | :--- |
+| Image | JPEG, PNG, WebP, GIF, HEIC, SVG | Resize, crop, convert, effects, OCR, tags, search |
+| Video | MP4, MOV, WebM | Convert, trim, thumbnails, HLS streaming |
+| Document | PDF, Word, Excel, PowerPoint | Convert between formats, render PDF pages, OCR |
+| Other file | Text, JSON, ZIP, audio, fonts | Stored and served as uploaded |
+
+The full list is in [Limits and formats](/limits).
+
+## Two hosts
+
+| Host | Used for | Needs an API key |
+| :--- | :--- | :--- |
+| `api.dreep.cloud/api/v1` | Uploading, listing, deleting, OCR, tags and other API calls | Yes |
+| `cdn.dreep.cloud/api/v1/fetch` | Serving files and transformed versions | No |
+
+Delivery URLs carry no key, so you can put them straight into `<img>` and `<video>` tags.
+Who can open them depends on the file's folder (see below).
+
+## Delivery URLs
+
+A delivery URL has up to four parts:
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b-8a8b-123456789abc.webp?width=800&quality=75
+└──────────── host ────────────────┘└────────────── asset id ──────────────┘└ext┘└──── transform ────┘
+```
+
+- **Asset ID**, with an optional file extension. The extension is cosmetic; `format`
+  decides the output.
+- **Transform parameters** in the query string, such as `width`, `format` or `blur`. See
+  [Image transformations](/transformations/images).
+- **Signature** (`exp` and `sig`) for files in signed folders. See
+  [Signed URLs](/security/signed-urls).
+
+Transforms can also go in the path, in Cloudinary style. These two URLs return the same
+image:
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b-8a8b-123456789abc?width=400&fit=cover
+https://cdn.dreep.cloud/api/v1/fetch/w_400,c_fill/2f928a3f-1d2a-4a2b-8a8b-123456789abc
+```
+
+Files in a [connected bucket](/integrations/cloudflare-r2-transforms) are served by their
+path instead of an ID: `https://cdn.dreep.cloud/<project-slug>/products/1.jpg?width=400`.
+
+## Folders and access
+
+Every asset is in a folder, and the folder decides who can open the file:
+
+| Access | Who can open the delivery URL |
+| :--- | :--- |
+| Public | Anyone with the URL |
+| Signed | Anyone with a URL your server signed, until it expires |
+| Private | No one through the URL. Project members can view the file in the dashboard |
+
+New folders inherit their parent's access, so a folder created inside a private folder is
+private too. See [Folders and access control](/security/folders) and
+[Folders and paths](/guides/folders-and-paths).
+
+## Transform on upload or on delivery
+
+| | On delivery | On upload |
+| :--- | :--- | :--- |
+| How | Add parameters to the URL | Send parameters with the upload |
+| Original | Kept | Replaced by the transformed file |
+| Versions | As many as you need from one file | One |
+| Good for | Responsive images, thumbnails, previews | Shrinking huge uploads before you store them |
+
+Both count toward your plan's transformations. Transforming on delivery is the usual choice.
+
+## Processing and caching
+
+The first request for a new transformed version creates it. Images are made during the
+request. Video and document conversions can take longer, and until they finish the URL
+returns `202` with `{"message": "Asset is processing"}`. Request it again after a few
+seconds.
+
+After that, each version is cached:
+
+| File | `Cache-Control` |
+| :--- | :--- |
+| Public files and their versions | `public, max-age=31536000, immutable` |
+| HLS playlists (`.m3u8`) | `public, max-age=60, stale-while-revalidate=60` |
+| Signed and private files | `private, no-store` |
+
+Public files are cached for a year and never change. To replace one, upload the new file
+and use its new URL.

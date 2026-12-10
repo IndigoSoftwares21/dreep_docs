@@ -1,0 +1,54 @@
+---
+title: "Limits and formats"
+sidebarTitle: "Limits and formats"
+description: "File size, transform ranges, rate limits, and the file types Dreep accepts and converts."
+---
+
+## Uploads
+
+| Limit | Value |
+| :--- | :--- |
+| File size | 500 MB per file |
+| Folder depth | 10 levels |
+
+Programs, installers and scripts are rejected on every plan:
+`.exe .msi .msix .dll .scr .com .pif .cpl .bat .cmd .ps1 .vbs .vbe .wsf .hta .reg .lnk .apk .jar .app .pkg`.
+
+## Transform ranges
+
+| Parameter | Range |
+| :--- | :--- |
+| `width`, `height` | 1 to 4000 px |
+| `dpr` | 1 to 3 |
+| `quality` | 1 to 100 |
+| `blur` | 0.3 to 100 |
+| `radius` | 1 to 2000 px, or `max` |
+| `rotate` | 90, 180 or 270 |
+| `fps` | 1 to 120 |
+
+Values outside these ranges return `400`.
+
+## Rate limits
+
+Requests are limited to 60 a minute from each IP address. Over that, you get `429 Too Many
+Requests` until the minute is up.
+
+## File types
+
+| Kind | Upload | Convert to |
+| :--- | :--- | :--- |
+| Image | JPEG, PNG, WebP, GIF, TIFF, BMP, HEIC, HEIF, SVG | `jpeg`, `png`, `webp`, `avif`, `gif`, `tiff` |
+| Video | MP4, MOV, WebM | `mp4`, `webm`, `mov`, `m3u8` (HLS), `gif`; `mp3`, `wav`, `aac` for the audio; an image format for a thumbnail |
+| Document | PDF, DOC, DOCX, ODT, RTF, XLS, XLSX, ODS, CSV, PPT, PPTX, ODP | Another format in the same family, or `pdf`. PDF pages to `png` or `jpeg` |
+| Image or PDF | | `txt`, which reads the text with OCR |
+| Other files | TXT, JSON, HTML, ZIP, audio, fonts and more | Not converted. Served as uploaded |
+
+Conversions stay within a family: an image can't become a video. See
+[Document conversions](/transformations/documents) for which document formats convert to
+which.
+
+## Plan limits
+
+Storage, transformations and AI features have monthly allowances that depend on your plan.
+See [pricing](https://www.dreep.cloud/pricing), and check your current usage with
+[Get usage](/api-reference/usage/get-limits).

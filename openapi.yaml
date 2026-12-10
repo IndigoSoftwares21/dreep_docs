@@ -274,6 +274,42 @@ paths:
               --header 'Authorization: Bearer <API_KEY>' \
               --header 'Content-Type: multipart/form-data' \
               --form file='@/path/to/file.pdf'
+        - lang: javascript
+          label: Node
+          source: |
+            const asset = await dreep.upload({
+              file: fs.createReadStream("hero.jpg"),
+              folder: "products",
+              transform: { width: 800, format: "webp" },
+            });
+
+            console.log(asset.url);
+        - lang: python
+          label: Python
+          source: |
+            from pathlib import Path
+
+            asset = client.upload(
+                Path("hero.jpg"),
+                folder="products",
+                transform={"width": 800, "format": "webp"},
+            )
+            print(asset.url)
+        - lang: go
+          label: Go
+          source: |
+            f, err := os.Open("hero.jpg")
+            if err != nil {
+                log.Fatal(err)
+            }
+            defer f.Close()
+
+            asset, err := client.Upload(ctx, dreep.UploadOptions{
+                File:        f,
+                Filename:    "hero.jpg",
+                Destination: dreep.Destination{Folder: "products"},
+                Transform:   &dreep.Transform{Width: 800, Format: dreep.FormatWebP},
+            })
       description: >
         Upload a media file. You can optionally apply an initial transform to
         images by passing any of the transform fields below as separate
@@ -511,6 +547,56 @@ paths:
   /api/v1/upload/presign:
     post:
       summary: Create Presigned Upload
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/upload/presign \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{
+                "filename": "launch.mp4",
+                "contentType": "video/mp4",
+                "sizeBytes": 84000000,
+                "folder": "products"
+              }'
+        - lang: javascript
+          label: Node
+          source: |
+            const upload = await dreep.presignUpload({
+              filename: "launch.mp4",
+              contentType: "video/mp4",
+              sizeBytes: 84_000_000,
+              folder: "products",
+            });
+
+            upload.id;        // confirm with this
+            upload.uploadUrl; // PUT the bytes here
+        - lang: python
+          label: Python
+          source: |
+            upload = client.presign_upload(
+                content_type="video/mp4",
+                size_bytes=84_000_000,
+                filename="launch.mp4",
+                folder="products",
+            )
+
+            upload.id          # confirm with this
+            upload.upload_url  # PUT the bytes here
+        - lang: go
+          label: Go
+          source: |
+            upload, err := client.PresignUpload(ctx, dreep.PresignOptions{
+                Filename:    "launch.mp4",
+                ContentType: "video/mp4",
+                SizeBytes:   84_000_000,
+                Destination: dreep.Destination{Folder: "products"},
+            })
+
+            upload.ID        // confirm with this
+            upload.UploadURL // PUT the bytes here
       description: >
         Start a streaming upload. Dreep returns a short-lived `uploadUrl`;
         `PUT` the file bytes straight to it, then call
@@ -626,9 +712,366 @@ paths:
           $ref: "#/components/responses/PaymentRequired"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/v1/upload/{id}:
+    servers:
+      - url: https://cdn.dreep.cloud
+        description: Upload relay
+    put:
+      summary: Upload File Bytes
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request PUT \
+              --url https://cdn.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc \
+              --header "Content-Type: video/mp4" \
+              --data-binary @launch.mp4
+      description: >
+        Send the file to the `uploadUrl` returned by
+        [Create Presigned Upload](/api-reference/upload/create-presigned-upload).
+        For big files or unreliable connections, send the file in parts with a
+        [multipart upload](/api-reference/upload/start-multipart-upload)
+        instead. Files can be up to 500 MB either way.
+
+
+        The URL is the credential, so send no API key. It accepts one upload
+        and expires 10 minutes after the presign call. Any website can call it,
+        so browsers can upload directly.
+
+
+        Send the raw file as the body, with a `Content-Type` header matching
+        the `contentType` you gave the presign call. Then call
+        [Confirm Upload](/api-reference/upload/confirm-upload).
+      tags:
+        - Upload
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The `id` from the presign call.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Stored. The `ETag` header holds the object's ETag.
+        "400":
+          description: >
+            "Upload not found", "Upload already completed" or "Upload link
+            expired". Start again with a new presign call.
+  /api/v1/upload/{id}/multipart:
+    servers:
+      - url: https://cdn.dreep.cloud
+        description: Upload relay
+    post:
+      summary: Start Multipart Upload
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://cdn.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc/multipart
+      description: >
+        Start uploading a file in parts, up to 500 MB in total. Use it for big
+        files, or when a dropped connection shouldn't mean starting over.
+
+
+        1. [Create a presigned upload](/api-reference/upload/create-presigned-upload) and take its `id`.
+        2. Start a multipart upload with this endpoint and keep the `uploadId`.
+        3. [Upload each part](/api-reference/upload/upload-part) and keep the `etag` of each.
+        4. [Complete the upload](/api-reference/upload/complete-multipart-upload) with every part number and `etag`.
+        5. [Confirm the upload](/api-reference/upload/confirm-upload) as usual.
+
+
+        Start within 10 minutes of the presign call. After that you have 24
+        hours to send the parts and complete. No API key is needed: the `id`
+        is the credential.
+      tags:
+        - Upload
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The `id` from the presign call.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Multipart upload started"
+                  data:
+                    type: object
+                    properties:
+                      uploadId:
+                        type: string
+                        description: Send this with every part, and to complete or abort.
+        "400":
+          description: The upload doesn't exist, is already complete, or its 10 minutes have passed.
+        "502":
+          description: Storage couldn't start the upload. Try again.
+    delete:
+      summary: Abort Multipart Upload
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request DELETE \
+              --url "https://cdn.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc/multipart?uploadId=2~abc123"
+      description: >
+        Abandon a multipart upload and delete the parts sent so far. Do this
+        when a user cancels, so unused parts don't sit in storage.
+      tags:
+        - Upload
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The `id` from the presign call.
+          schema:
+            type: string
+            format: uuid
+        - name: uploadId
+          in: query
+          required: true
+          description: The `uploadId` from Start Multipart Upload.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Aborted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Multipart upload aborted"
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+        "400":
+          description: The upload doesn't exist, is already complete, or has expired.
+        "404":
+          description: No multipart upload with this `uploadId`.
+  /api/v1/upload/{id}/parts/{partNumber}:
+    servers:
+      - url: https://cdn.dreep.cloud
+        description: Upload relay
+    put:
+      summary: Upload Part
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request PUT \
+              --url "https://cdn.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc/parts/1?uploadId=2~abc123" \
+              --header "Content-Type: application/octet-stream" \
+              --data-binary @launch.mp4.part1
+      description: >
+        Send one part of a multipart upload as the raw request body. Number
+        parts from 1, up to 10,000. Every part except the last must be at
+        least 5 MB and all the same size. Parts can be sent in any order and in parallel, and a
+        failed part can be sent again with the same number.
+
+
+        Keep the `etag` from each response for
+        [Complete Multipart Upload](/api-reference/upload/complete-multipart-upload).
+      tags:
+        - Upload
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The `id` from the presign call.
+          schema:
+            type: string
+            format: uuid
+        - name: partNumber
+          in: path
+          required: true
+          description: The part's position in the file, from 1 to 10000.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: uploadId
+          in: query
+          required: true
+          description: The `uploadId` from Start Multipart Upload.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Part stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Part uploaded"
+                  data:
+                    type: object
+                    properties:
+                      partNumber:
+                        type: integer
+                        example: 1
+                      etag:
+                        type: string
+                        example: "\"9b2cf535f27731c974343645a3985328\""
+        "400":
+          description: An invalid part number or `uploadId`, or the upload has expired.
+        "502":
+          description: Storage didn't accept the part. Send it again.
+  /api/v1/upload/{id}/multipart/complete:
+    servers:
+      - url: https://cdn.dreep.cloud
+        description: Upload relay
+    post:
+      summary: Complete Multipart Upload
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://cdn.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc/multipart/complete \
+              --header "Content-Type: application/json" \
+              --data '{
+                "uploadId": "2~abc123",
+                "parts": [
+                  { "partNumber": 1, "etag": "\"9b2cf535f27731c974343645a3985328\"" },
+                  { "partNumber": 2, "etag": "\"7d3a1e0b5c8f4a2e9d6b0c1f3e5a7b9d\"" }
+                ]
+              }'
+      description: >
+        Join the uploaded parts into one file. List every part once, with the
+        `etag` its upload returned. Then
+        [confirm the upload](/api-reference/upload/confirm-upload) as usual.
+      tags:
+        - Upload
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The `id` from the presign call.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uploadId, parts]
+              properties:
+                uploadId:
+                  type: string
+                  description: The `uploadId` from Start Multipart Upload.
+                parts:
+                  type: array
+                  minItems: 1
+                  maxItems: 10000
+                  items:
+                    type: object
+                    required: [partNumber, etag]
+                    properties:
+                      partNumber:
+                        type: integer
+                        minimum: 1
+                        maximum: 10000
+                      etag:
+                        type: string
+            example:
+              uploadId: "2~abc123"
+              parts:
+                - partNumber: 1
+                  etag: "\"9b2cf535f27731c974343645a3985328\""
+                - partNumber: 2
+                  etag: "\"7d3a1e0b5c8f4a2e9d6b0c1f3e5a7b9d\""
+      responses:
+        "200":
+          description: The file is assembled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Multipart upload completed"
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+        "400":
+          description: A part number appears twice, a part is missing fields, or the upload has expired.
+        "404":
+          description: No multipart upload with this `uploadId`.
   /api/v1/upload/{id}/confirm:
     post:
       summary: Confirm Upload
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc/confirm \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const asset = await dreep.confirmUpload({ id: "2f928a3f-1d2a-4a2b-8a8b-123456789abc" });
+
+            console.log(asset.status); // "ready"
+        - lang: python
+          label: Python
+          source: |
+            asset = client.confirm_upload("2f928a3f-1d2a-4a2b-8a8b-123456789abc")
+
+            print(asset.status)  # "ready"
+        - lang: go
+          label: Go
+          source: |
+            asset, err := client.ConfirmUpload(ctx, "2f928a3f-1d2a-4a2b-8a8b-123456789abc", nil)
+            if err != nil {
+                log.Fatal(err)
+            }
+            fmt.Println(asset.Status) // "ready"
       description: >
         Finalize a presigned upload once the bytes have been PUT to storage.
         Dreep verifies the object exists, reads its metadata, applies any
@@ -668,6 +1111,40 @@ paths:
   /api/v1/ocr:
     post:
       summary: Upload & Extract Text
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/ocr \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --form file=@invoice.pdf
+        - lang: javascript
+          label: Node
+          source: |
+            const { text } = await dreep.extractText({
+              file: fs.createReadStream("invoice.pdf"),
+            });
+
+            console.log(text);
+        - lang: python
+          label: Python
+          source: |
+            from pathlib import Path
+
+            result = client.extract_text(Path("invoice.pdf"))
+            print(result.text)
+        - lang: go
+          label: Go
+          source: |
+            f, err := os.Open("invoice.pdf")
+            if err != nil {
+                log.Fatal(err)
+            }
+            defer f.Close()
+
+            result, err := client.UploadAndExtractText(ctx, f, "invoice.pdf", nil)
+            fmt.Println(result.Text)
       description: >
         Upload an image or PDF document and instantly extract its text using Optical Character Recognition (OCR).
         Accepts JPEG, PNG, TIFF and PDF. PDFs can have up to 5 pages on Free, 20 on Starter and 50 on Pro, and each image or PDF page must be under 10MB.
@@ -754,6 +1231,44 @@ paths:
   /api/v1/bg-remove:
     post:
       summary: Remove Background
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/bg-remove \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --form file=@product.jpg \
+              --form folder=products
+        - lang: javascript
+          label: Node
+          source: |
+            const cutout = await dreep.removeBackground({
+              file: fs.createReadStream("product.jpg"),
+              folder: "products",
+            });
+
+            dreep.url(cutout, { bg: "ffffff" }); // on white
+        - lang: python
+          label: Python
+          source: |
+            from pathlib import Path
+
+            cutout = client.remove_background(Path("product.jpg"), folder="products")
+
+            client.url(cutout, {"bg": "ffffff"})  # on white
+        - lang: go
+          label: Go
+          source: |
+            f, err := os.Open("product.jpg")
+            if err != nil {
+                log.Fatal(err)
+            }
+            defer f.Close()
+
+            result, err := client.RemoveBackground(ctx, f, "product.jpg", &dreep.RemoveBackgroundOptions{
+                Destination: dreep.Destination{Folder: "products"},
+            })
       description: >
         Upload an image and get back a cutout of the subject with a transparent
         background, saved to your Dreep storage as a new asset.
@@ -854,6 +1369,46 @@ paths:
   /api/v1/image-tagging:
     post:
       summary: Tag Image
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/image-tagging \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --form file=@shoe.jpg \
+              --form minConfidence=80
+        - lang: javascript
+          label: Node
+          source: |
+            const { tags, cached } = await dreep.tagImage({
+              file: fs.createReadStream("shoe.jpg"),
+              minConfidence: 80,
+            });
+
+            tags.map((tag) => tag.name); // ["sneaker", "shoe", "red"]
+        - lang: python
+          label: Python
+          source: |
+            from pathlib import Path
+
+            result = client.tag_image(Path("shoe.jpg"), min_confidence=80)
+
+            [tag.name for tag in result.tags]  # ["sneaker", "shoe", "red"]
+        - lang: go
+          label: Go
+          source: |
+            f, err := os.Open("shoe.jpg")
+            if err != nil {
+                log.Fatal(err)
+            }
+            defer f.Close()
+
+            result, err := client.TagImage(ctx, f, "shoe.jpg", &dreep.TagImageOptions{
+                MinConfidence: 80,
+            })
+
+            result.Tags[0].Name // "sneaker"
       description: >
         Tags an image without storing it. Any image format Dreep can read is
         accepted, HEIC and AVIF included. Charged per image at your plan's
@@ -916,6 +1471,48 @@ paths:
   /api/v1/convert:
     post:
       summary: Convert Document
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/convert \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --form file=@contract.docx \
+              --form format=pdf \
+              --form folder=contracts
+        - lang: javascript
+          label: Node
+          source: |
+            const pdf = await dreep.convertDocument({
+              file: fs.createReadStream("contract.docx"),
+              format: "pdf",
+              folder: "contracts",
+            });
+
+            console.log(pdf.url, pdf.status);
+        - lang: python
+          label: Python
+          source: |
+            from pathlib import Path
+
+            pdf = client.convert_document(Path("contract.docx"), format="pdf", folder="contracts")
+            print(pdf.url, pdf.status)
+        - lang: go
+          label: Go
+          source: |
+            f, err := os.Open("contract.docx")
+            if err != nil {
+                log.Fatal(err)
+            }
+            defer f.Close()
+
+            pdf, err := client.ConvertDocument(ctx, f, "contract.docx", dreep.ConvertDocumentOptions{
+                Format:      dreep.FormatPDF,
+                Destination: dreep.Destination{Folder: "contracts"},
+            })
+
+            fmt.Println(pdf.URL, pdf.Status)
       description: >
         Upload a document and convert it to another format - Word to PDF, PDF
         to Word, a spreadsheet to CSV, a PDF page to an image. The result is
@@ -1040,6 +1637,32 @@ paths:
   /api/v1/fetch/{mediaId}:
     get:
       summary: Fetch Media
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl "https://api.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b-8a8b-123456789abc?width=400&height=400&fit=cover&format=webp" \
+              --output hero.webp
+        - lang: javascript
+          label: Node
+          source: |
+            // Builds the URL locally, no network call
+            const src = dreep.url(asset, { width: 400, height: 400, fit: "cover", format: "webp" });
+        - lang: python
+          label: Python
+          source: |
+            # Builds the URL locally, no network call
+            src = client.url(asset, {"width": 400, "height": 400, "fit": "cover", "format": "webp"})
+        - lang: go
+          label: Go
+          source: |
+            // Builds the URL locally, no network call
+            src := client.URL("2f928a3f-1d2a-4a2b-8a8b-123456789abc", &dreep.Transform{
+                Width:  400,
+                Height: 400,
+                Fit:    dreep.FitCover,
+                Format: dreep.FormatWebP,
+            })
       description: >
         Get an asset by ID, applying optional transforms on the fly via query parameters.
 
@@ -1055,6 +1678,7 @@ paths:
         A request for a private or signed asset without valid credentials returns `401`.
       tags:
         - Media
+      security: []
       parameters:
         - name: mediaId
           in: path
@@ -1109,6 +1733,57 @@ paths:
           schema:
             type: string
           example: "ffffff"
+        - name: gravity
+          in: query
+          description: >
+            Which part of the image to keep when `fit=cover` crops it.
+            Compass points keep that edge or corner; `attention` keeps the most
+            eye-catching area, such as faces; `entropy` keeps the most detailed area.
+          schema:
+            type: string
+            enum: [north, northeast, east, southeast, south, southwest, west, northwest, center, attention, entropy]
+          example: attention
+        - name: dpr
+          in: query
+          description: >
+            Device pixel ratio (1-3). Multiplies `width` and `height`, so
+            `width=400&dpr=2` returns an 800 px image for high-density screens.
+          schema:
+            type: number
+            minimum: 1
+            maximum: 3
+          example: 2
+        - name: rotate
+          in: query
+          description: Rotate clockwise by 90, 180 or 270 degrees.
+          schema:
+            type: integer
+            enum: [90, 180, 270]
+        - name: blur
+          in: query
+          description: >
+            Gaussian blur strength (0.3-100). Combine with a small `width` and
+            low `quality` for a placeholder image.
+          schema:
+            type: number
+            minimum: 0.3
+            maximum: 100
+          example: 20
+        - name: radius
+          in: query
+          description: >
+            Round the corners by this many pixels (1-2000), or `max` for a
+            circle or oval. Formats without transparency, such as JPEG, fill
+            the corners with `bg`.
+          schema:
+            type: string
+          example: max
+        - name: videoCodec
+          in: query
+          description: Video codec for a converted video.
+          schema:
+            type: string
+            enum: [h264, vp8, vp9, hevc]
         - name: fps
           in: query
           description: Video frame rate (1-120).
@@ -1179,12 +1854,35 @@ paths:
   /api/v1/fetch/{mediaId}.txt:
     get:
       summary: Extract Text (OCR)
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl https://api.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b-8a8b-123456789abc.txt
+        - lang: javascript
+          label: Node
+          source: |
+            const response = await fetch(dreep.url(asset, { format: "txt" }));
+            const text = await response.text();
+        - lang: python
+          label: Python
+          source: |
+            text = client.fetch_text(asset)
+        - lang: go
+          label: Go
+          source: |
+            text, err := client.ExtractText(ctx, "2f928a3f-1d2a-4a2b-8a8b-123456789abc", nil)
+            if err != nil {
+                log.Fatal(err)
+            }
+            fmt.Println(text)
       description: >
         Extract text from an uploaded image or PDF document instantly using Optical Character Recognition (OCR).
 
         This is a convenience alias for `GET /api/v1/fetch/{mediaId}?format=txt`. The extracted text is cached in your storage bucket, making subsequent reads lightning fast and free.
       tags:
         - Media
+      security: []
       parameters:
         - name: mediaId
           in: path
@@ -1219,9 +1917,252 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/v1/fetch/{transformation}/{mediaId}:
+    get:
+      summary: Fetch Media with Path Transforms
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl "https://api.dreep.cloud/api/v1/fetch/w_400,h_400,c_fill,f_webp/2f928a3f-1d2a-4a2b-8a8b-123456789abc" \
+              --output hero.webp
+      description: >
+        Fetch an asset with Cloudinary-style transforms in the path instead of
+        the query string. Handy when moving from Cloudinary: keep your URL
+        shape and change the host.
+
+
+        The options are comma-separated `key_value` pairs and map onto the
+        query parameters of [Fetch Media](/api-reference/media/fetch-media).
+        Access control and caching are the same. A query string on the same
+        URL overrides the path options.
+
+
+        | Path option | Query parameter |
+        | :--- | :--- |
+        | `w_400`, `h_300` | `width=400`, `height=300` |
+        | `c_fill`, `c_lfill`, `c_thumb`, `c_crop` | `fit=cover` |
+        | `c_fit`, `c_limit` | `fit=inside` |
+        | `c_mfit` | `fit=outside` |
+        | `c_pad` | `fit=contain` |
+        | `c_crop` with `x_` and `y_` | `crop=x,y,width,height` |
+        | `g_auto`, `g_face`, `g_faces` | `gravity=attention` |
+        | `g_north`, `g_south_east` and the other compass points | `gravity=north`, `gravity=southeast` |
+        | `q_80` | `quality=80` |
+        | `f_webp` | `format=webp` (`f_auto` keeps the original format) |
+        | `dpr_2` | `dpr=2` |
+        | `a_90` | `rotate=90` (also `-90`, `180`, `270`) |
+        | `e_blur:300` | `blur`, with Cloudinary's 1-2000 strength scaled to Dreep's range |
+        | `r_20`, `r_max` | `radius=20`, `radius=max` |
+        | `b_white`, `b_black`, `b_rgb:ff0000` | `bg=ffffff`, `bg=000000`, `bg=ff0000` |
+        | `fps_30` | `fps=30` |
+        | `vc_h264`, `vc_h265`, `vc_vp9` | `videoCodec=h264`, `hevc`, `vp9` |
+        | `so_5`, `eo_10` | `trimStart=5`, `trimEnd=10` |
+        | `pg_2` | `page=2` |
+        | `t_thumb` | `p=thumb` (a saved preset) |
+
+
+        Options Dreep doesn't support are ignored rather than rejected, so an
+        existing Cloudinary URL still returns an image.
+
+
+        With both `w_` and `h_` and no `c_`, the image is cropped to fill
+        (`fit=cover`), as Cloudinary does.
+      tags:
+        - Media
+      security: []
+      parameters:
+        - name: transformation
+          in: path
+          required: true
+          description: Comma-separated Cloudinary-style options.
+          schema:
+            type: string
+          example: "w_400,h_400,c_fill,f_webp"
+        - name: mediaId
+          in: path
+          required: true
+          description: Media asset ID, with an optional file extension.
+          schema:
+            type: string
+          example: "2f928a3f-1d2a-4a2b-8a8b-123456789abc.jpg"
+        - name: exp
+          in: query
+          description: Unix timestamp (seconds) when a signed URL expires. Required for signed folders.
+          schema:
+            type: integer
+        - name: sig
+          in: query
+          description: Signature for signed folders. See [Signed URLs](/security/signed-urls).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The transformed file
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        "202":
+          description: The version is still being made. Request the same URL again after a few seconds.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          $ref: "#/components/responses/PaymentRequired"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /{projectSlug}/{key}:
+    servers:
+      - url: https://cdn.dreep.cloud
+        description: Delivery
+    get:
+      summary: Fetch from Connected Bucket
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl "https://cdn.dreep.cloud/acme-store-x7k2/products/shoe.jpg?width=400&format=webp" \
+              --output shoe.webp
+      description: >
+        Serve an image from a [connected bucket](/integrations/cloudflare-r2-transforms)
+        by its path in the bucket, with the same transform parameters as
+        [Fetch Media](/api-reference/media/fetch-media). The file doesn't need
+        to be uploaded to Dreep first.
+
+
+        On a project's custom domain the same file is at
+        `https://<your-domain>/api/v1/fetch/<key>`.
+
+
+        Cloudflare Images links keep working: a key starting with
+        `cdn-cgi/image/width=400,format=auto/` has those options applied, and
+        an explicit query string overrides them.
+
+
+        This serves images only, and needs a plan that includes your own
+        bucket. Without one it returns `402`.
+      tags:
+        - Media
+      security: []
+      parameters:
+        - name: projectSlug
+          in: path
+          required: true
+          description: Your project's slug, shown in the dashboard.
+          schema:
+            type: string
+          example: "acme-store-x7k2"
+        - name: key
+          in: path
+          required: true
+          description: The object's path in your bucket. It may contain slashes.
+          schema:
+            type: string
+          example: "products/shoe.jpg"
+        - name: width
+          in: query
+          description: Target width in pixels (max 4000).
+          schema:
+            type: integer
+            maximum: 4000
+        - name: height
+          in: query
+          description: Target height in pixels (max 4000).
+          schema:
+            type: integer
+            maximum: 4000
+        - name: fit
+          in: query
+          description: How the image fits `width` and `height`.
+          schema:
+            type: string
+            enum: [cover, contain, fill, inside, outside]
+        - name: format
+          in: query
+          description: Output image format.
+          schema:
+            type: string
+            enum: [jpeg, png, webp, avif, gif, tiff]
+        - name: quality
+          in: query
+          description: Quality (1-100).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: p
+          in: query
+          description: Key of a saved [preset](/guides/presets) to apply.
+          schema:
+            type: string
+        - name: exp
+          in: query
+          description: Unix timestamp (seconds) when a signed URL expires.
+          schema:
+            type: integer
+        - name: sig
+          in: query
+          description: Signature for signed paths.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The image
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        "202":
+          description: The image is still being made. Request the same URL again after a few seconds.
+        "400":
+          description: An invalid transform parameter or preset.
+        "402":
+          description: Your plan doesn't include your own bucket, or the monthly transformation limit is reached.
+        "403":
+          description: The path needs a valid signature.
+        "404":
+          description: No project with this slug, or no file at this path.
   /api/v1/media:
     get:
       summary: List Media Assets
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request GET \
+              --url "https://api.dreep.cloud/api/v1/media?folder=products&page=1&limit=20" \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const { assets, pagination } = await dreep.listMedia({
+              folder: "products",
+              page: 1,
+              limit: 20,
+            });
+
+            pagination.total; // every asset in the folder, across all pages
+        - lang: python
+          label: Python
+          source: |
+            page = client.list_media(folder="products", page=1, limit=20)
+
+            page.assets            # list[MediaItem]
+            page.pagination.total  # every asset in the folder, across all pages
+        - lang: go
+          label: Go
+          source: |
+            page, err := client.ListMedia(ctx, &dreep.ListMediaOptions{
+                Folder: "products",
+                Page:   1,
+                Limit:  20,
+            })
+
+            page.Pagination.Total // every asset in the folder, across all pages
       tags:
         - Media
       parameters:
@@ -1345,6 +2286,25 @@ paths:
   /api/v1/media/{mediaId}:
     delete:
       summary: Delete Media Asset
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request DELETE \
+              --url https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b-8a8b-123456789abc \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            await dreep.deleteMedia({ id: "2f928a3f-1d2a-4a2b-8a8b-123456789abc" });
+        - lang: python
+          label: Python
+          source: |
+            client.delete_media("2f928a3f-1d2a-4a2b-8a8b-123456789abc")
+        - lang: go
+          label: Go
+          source: |
+            err := client.DeleteMedia(ctx, "2f928a3f-1d2a-4a2b-8a8b-123456789abc")
       tags:
         - Media
       parameters:
@@ -1371,6 +2331,30 @@ paths:
   /api/v1/media/{mediaId}/tags:
     post:
       summary: Tag Media
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b-8a8b-123456789abc/tags \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const { tags } = await dreep.tagMedia({ id: "2f928a3f-1d2a-4a2b-8a8b-123456789abc" });
+            // [{ name: "sneaker", confidence: 98.2, source: "ai" }, …]
+        - lang: python
+          label: Python
+          source: |
+            result = client.tag_media("2f928a3f-1d2a-4a2b-8a8b-123456789abc")
+
+            result.tags  # [SavedTag(name="sneaker", confidence=98.2, source="ai"), …]
+        - lang: go
+          label: Go
+          source: |
+            result, err := client.TagMedia(ctx, "2f928a3f-1d2a-4a2b-8a8b-123456789abc")
+
+            result.Tags // [{Name: "sneaker", Confidence: 98.2, Source: "ai"}, …]
       description: >
         Tags a stored image now and saves the tags on it. Charged per image at
         your plan's usage rate, unless the same image was tagged before. Tags
@@ -1426,6 +2410,31 @@ paths:
                 $ref: "#/components/schemas/Error"
     get:
       summary: Get Media Tags
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request GET \
+              --url https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b-8a8b-123456789abc/tags \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const { tagStatus, tags } = await dreep.getMediaTags({ id: "2f928a3f-1d2a-4a2b-8a8b-123456789abc" });
+        - lang: python
+          label: Python
+          source: |
+            result = client.get_media_tags("2f928a3f-1d2a-4a2b-8a8b-123456789abc")
+
+            result.tag_status  # "pending", "done", "failed" or "skipped"
+            result.tags
+        - lang: go
+          label: Go
+          source: |
+            result, err := client.GetMediaTags(ctx, "2f928a3f-1d2a-4a2b-8a8b-123456789abc")
+
+            result.TagStatus // "pending", "done", "failed" or "skipped"
+            result.Tags
       description: An image's saved tags, and whether background tagging has finished. Free.
       tags:
         - Image Tags
@@ -1457,6 +2466,34 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     put:
       summary: Set Media Tags
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request PUT \
+              --url https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b-8a8b-123456789abc/tags \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{ "tags": ["sneaker", "red shoe", "summer sale"] }'
+        - lang: javascript
+          label: Node
+          source: |
+            const tags = await dreep.setMediaTags({
+              id: "2f928a3f-1d2a-4a2b-8a8b-123456789abc",
+              tags: ["sneaker", "red shoe", "summer sale"],
+            });
+        - lang: python
+          label: Python
+          source: |
+            tags = client.set_media_tags(
+                "2f928a3f-1d2a-4a2b-8a8b-123456789abc",
+                tags=["sneaker", "red shoe", "summer sale"],
+            )
+        - lang: go
+          label: Go
+          source: |
+            tags, err := client.SetMediaTags(ctx, "2f928a3f-1d2a-4a2b-8a8b-123456789abc",
+                []string{"sneaker", "red shoe", "summer sale"})
       description: >
         Replaces the image's tags with your list. Tags the image already has
         keep their source and confidence; new ones are saved as yours. Send an
@@ -1507,6 +2544,28 @@ paths:
   /api/v1/tags:
     get:
       summary: List Tags
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request GET \
+              --url "https://api.dreep.cloud/api/v1/tags?q=sne&limit=50" \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const tags = await dreep.listTags({ search: "sne", limit: 50 });
+            // [{ name: "sneaker", imageCount: 12 }, …]
+        - lang: python
+          label: Python
+          source: |
+            tags = client.list_tags(query="sne", limit=50)
+            # [TagCount(name="sneaker", image_count=12), …]
+        - lang: go
+          label: Go
+          source: |
+            tags, err := client.ListTags(ctx, &dreep.ListTagsOptions{Search: "sne", Limit: 50})
+            // [{Name: "sneaker", ImageCount: 12}, …]
       description: The project's tags with how many images carry each, most used first. Free.
       tags:
         - Image Tags
@@ -1547,6 +2606,31 @@ paths:
   /api/v1/media/{mediaId}/index:
     post:
       summary: Index Media
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b-8a8b-123456789abc/index \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const { indexStatus, cached } = await dreep.indexMedia({ id: "2f928a3f-1d2a-4a2b-8a8b-123456789abc" });
+        - lang: python
+          label: Python
+          source: |
+            result = client.index_media("2f928a3f-1d2a-4a2b-8a8b-123456789abc")
+
+            result.index_status  # "done"
+            result.cached        # False
+        - lang: go
+          label: Go
+          source: |
+            result, err := client.IndexMedia(ctx, "2f928a3f-1d2a-4a2b-8a8b-123456789abc")
+
+            result.IndexStatus // "done"
+            result.Cached      // false
       description: >
         Indexes a stored image for similar-image and text search. Charged per
         image at your plan's usage rate, unless the same image was indexed
@@ -1605,6 +2689,37 @@ paths:
   /api/v1/media/{mediaId}/similar:
     get:
       summary: Find Similar Media
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request GET \
+              --url "https://api.dreep.cloud/api/v1/media/2f928a3f-1d2a-4a2b-8a8b-123456789abc/similar?limit=8&minScore=0.8" \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const lookalikes = await dreep.findSimilarMedia({
+              id: "2f928a3f-1d2a-4a2b-8a8b-123456789abc",
+              limit: 8,
+              minScore: 0.8,
+            });
+        - lang: python
+          label: Python
+          source: |
+            lookalikes = client.find_similar_media("2f928a3f-1d2a-4a2b-8a8b-123456789abc", limit=8, min_score=0.8)
+
+            for result in lookalikes:
+                print(result.filename, result.score)
+        - lang: go
+          label: Go
+          source: |
+            lookalikes, err := client.FindSimilarMedia(ctx, "2f928a3f-1d2a-4a2b-8a8b-123456789abc",
+                &dreep.SearchOptions{Limit: 8, MinScore: 0.8})
+
+            for _, r := range lookalikes {
+                fmt.Println(r.Filename, r.Score)
+            }
       description: >
         The project's indexed images that look most like this one, best first.
         The image itself isn't returned. The image must be indexed first.
@@ -1655,6 +2770,39 @@ paths:
   /api/v1/media/search:
     get:
       summary: Search Media
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request GET \
+              --url https://api.dreep.cloud/api/v1/media/search \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --get \
+              --data-urlencode "q=red sneakers on a white background" \
+              --data-urlencode "limit=20"
+        - lang: javascript
+          label: Node
+          source: |
+            const results = await dreep.searchMedia({
+              query: "red sneakers on a white background",
+              limit: 20,
+            });
+        - lang: python
+          label: Python
+          source: |
+            results = client.search_media("red sneakers on a white background", limit=20)
+
+            for result in results:
+                print(result.filename, result.score)
+        - lang: go
+          label: Go
+          source: |
+            results, err := client.SearchMedia(ctx, "red sneakers on a white background",
+                &dreep.SearchOptions{Limit: 20})
+
+            for _, r := range results {
+                fmt.Println(r.Filename, r.Score)
+            }
       description: >
         Finds the project's indexed images by a plain-language description,
         best first. Works without tags. Only indexed images can match.
@@ -1713,6 +2861,35 @@ paths:
   /api/v1/folders:
     get:
       summary: List Folders
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request GET \
+              --url "https://api.dreep.cloud/api/v1/folders?path=products" \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const { folders, currentFolder } = await dreep.listFolders({ path: "products" });
+        - lang: python
+          label: Python
+          source: |
+            listing = client.list_folders(path="products")
+
+            listing.folders         # the children
+            listing.current_folder  # "products" itself
+        - lang: go
+          label: Go
+          source: |
+            list, err := client.ListFolders(ctx, &dreep.ListFoldersOptions{Path: "products"})
+            if err != nil {
+                log.Fatal(err)
+            }
+
+            for _, f := range list.Folders {
+                fmt.Println(f.Path)
+            }
       description: >
         Lists folders. With no parameters this returns every folder in the
         project, at any depth — each one carrying its full `path`, so you can
@@ -1775,6 +2952,39 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       summary: Create Folder
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/folders \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{ "path": "products/2026", "accessControlType": "public" }'
+        - lang: javascript
+          label: Node
+          source: |
+            const folder = await dreep.createFolder({
+              path: "products/2026",
+              accessControlType: "public",
+            });
+
+            folder.id; // pass to uploads as folderId
+        - lang: python
+          label: Python
+          source: |
+            folder = client.create_folder(path="products/2026", access_control_type="public")
+
+            folder.id  # pass to uploads as folder_id
+        - lang: go
+          label: Go
+          source: |
+            folder, err := client.CreateFolder(ctx, dreep.CreateFolderOptions{
+                Path:              "products/2026",
+                AccessControlType: dreep.AccessPublic,
+            })
+
+            folder.ID // pass to uploads as Destination.FolderID
       description: >
         Create a folder to organize uploads. Pass `name` to create a single
         folder, or `path` to create a whole nested chain (`2024/q1/launch`) in
@@ -1867,6 +3077,33 @@ paths:
   /api/v1/presets:
     get:
       summary: List Presets
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request GET \
+              --url https://api.dreep.cloud/api/v1/presets \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const presets = await dreep.listPresets();
+        - lang: python
+          label: Python
+          source: |
+            for preset in client.list_presets():
+                print(preset.key, preset.params)
+        - lang: go
+          label: Go
+          source: |
+            presets, err := client.ListPresets(ctx)
+            if err != nil {
+                log.Fatal(err)
+            }
+
+            for _, p := range presets {
+                fmt.Println(p.Key, p.Name)
+            }
       tags:
         - Presets
       responses:
@@ -1891,6 +3128,51 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       summary: Create Preset
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/presets \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{
+                "key": "thumbnail",
+                "name": "Thumbnail",
+                "width": 200,
+                "height": 200,
+                "fit": "cover",
+                "format": "webp"
+              }'
+        - lang: javascript
+          label: Node
+          source: |
+            const preset = await dreep.createPreset({
+              key: "thumbnail",
+              name: "Thumbnail",
+              transform: { width: 200, height: 200, fit: "cover", format: "webp" },
+            });
+        - lang: python
+          label: Python
+          source: |
+            preset = client.create_preset(
+                key="thumbnail",
+                name="Thumbnail",
+                transform={"width": 200, "height": 200, "fit": "cover", "format": "webp"},
+            )
+        - lang: go
+          label: Go
+          source: |
+            preset, err := client.CreatePreset(ctx, dreep.CreatePresetOptions{
+                Key:  "thumbnail",
+                Name: "Thumbnail",
+                Transform: &dreep.Transform{
+                    Width:  200,
+                    Height: 200,
+                    Fit:    dreep.FitCover,
+                    Format: dreep.FormatWebP,
+                },
+            })
       description: Save a named image transform. Send the transform fields alongside the preset key and name.
       tags:
         - Presets
@@ -1943,6 +3225,25 @@ paths:
   /api/v1/presets/{id}:
     delete:
       summary: Delete Preset
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request DELETE \
+              --url https://api.dreep.cloud/api/v1/presets/4c2a91e0-7b3d-4f1a-9e2c-5d6f7a8b9c0d \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            await dreep.deletePreset({ id: "4c2a91e0-7b3d-4f1a-9e2c-5d6f7a8b9c0d" });
+        - lang: python
+          label: Python
+          source: |
+            client.delete_preset("4c2a91e0-7b3d-4f1a-9e2c-5d6f7a8b9c0d")
+        - lang: go
+          label: Go
+          source: |
+            err := client.DeletePreset(ctx, "4c2a91e0-7b3d-4f1a-9e2c-5d6f7a8b9c0d")
       tags:
         - Presets
       parameters:
@@ -1978,6 +3279,32 @@ paths:
   /api/v1/usage:
     get:
       summary: Get Usage Limits
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request GET \
+              --url https://api.dreep.cloud/api/v1/usage \
+              --header "Authorization: Bearer $DREEP_API_KEY"
+        - lang: javascript
+          label: Node
+          source: |
+            const { storageBytes, imageCount, fileCount, folderCount } = await dreep.getUsage();
+        - lang: python
+          label: Python
+          source: |
+            usage = client.get_usage()
+
+            print(usage.storage_bytes, usage.image_count, usage.file_count)
+        - lang: go
+          label: Go
+          source: |
+            usage, err := client.GetUsage(ctx)
+            if err != nil {
+                log.Fatal(err)
+            }
+
+            fmt.Println(usage.StorageBytes.Int64(), usage.ImageCount, usage.FileCount)
       description: Returns your current billing cycle usage for storage, folders, presets, and transformations.
       tags:
         - Usage & Billing

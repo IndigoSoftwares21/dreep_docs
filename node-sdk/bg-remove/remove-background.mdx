@@ -15,6 +15,7 @@ const asset = await dreep.removeBackground({ file, folder: "products" });
 | :--- | :--- | :--- |
 | `file` | `Buffer \| Readable \| Blob \| File` | **Required.** The image to cut out |
 | `filename` | `string` | Name to store it under |
+| `format` | `"png" \| "webp"` | Output format. Defaults to `png`. Both keep transparency; `webp` is smaller. Needs a `dreep` release newer than 0.5.0 |
 | `folder` | `string` | Slug path of the destination. Missing folders are created |
 | `folderId` | `string` | UUID of an existing folder |
 | `autoCreateFolders` | `boolean` | Set `false` to require the path already exists |

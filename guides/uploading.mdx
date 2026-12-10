@@ -1,9 +1,10 @@
 ---
 title: "Uploading Media"
+sidebarTitle: "Uploading files"
 description: "How to upload files directly to Dreep Storage using Presigned URLs."
 ---
 
-Dreep uses a highly efficient, two-step upload process that allows your users (or your backend) to upload files through a dedicated streaming relay. The relay never buffers the file in memory — bytes are piped straight through to storage as they arrive — so there's no size ceiling like the single-request multipart endpoint has.
+Dreep uses a highly efficient, two-step upload process that allows your users (or your backend) to upload files through a dedicated streaming relay. The relay never buffers the file in memory — bytes are piped straight through to storage as they arrive — so large files don't slow your server down. Files can be up to 500 MB either way.
 
 <Note>
 For files you're happy to send through the API, a single multipart
@@ -125,6 +126,43 @@ excluded from media listings.
 curl -X POST https://api.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc/confirm \
   -H "Authorization: Bearer drp_live_xxxxx"
 ```
+
+### Large files: upload in parts
+
+For big files, or uploads over a shaky connection, send the file in parts instead of one
+`PUT`. A failed part can be sent again on its own, and parts can go in parallel. The flow
+replaces Step 2:
+
+1. **Start** with the `id` from Step 1. Keep the `uploadId` it returns.
+
+   ```bash
+   curl -X POST https://cdn.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc/multipart
+   # {"message":"Multipart upload started","data":{"uploadId":"2~abc123"}}
+   ```
+
+2. **Send each part** as the raw body, numbered from 1. Every part except the last must be
+   at least 5 MB, and all the same size. Keep the `etag` from each response.
+
+   ```bash
+   curl -X PUT "https://cdn.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc/parts/1?uploadId=2~abc123" \
+     --data-binary @part-1.bin
+   # {"message":"Part uploaded","data":{"partNumber":1,"etag":"\"9b2c...\""}}
+   ```
+
+3. **Complete** with every part number and `etag`:
+
+   ```bash
+   curl -X POST https://cdn.dreep.cloud/api/v1/upload/2f928a3f-1d2a-4a2b-8a8b-123456789abc/multipart/complete \
+     -H "Content-Type: application/json" \
+     -d '{"uploadId":"2~abc123","parts":[{"partNumber":1,"etag":"\"9b2c...\""},{"partNumber":2,"etag":"\"7d3a...\""}]}'
+   ```
+
+4. **Confirm** the upload as in Step 3.
+
+Start within 10 minutes of Step 1. After that you have 24 hours to finish. These calls take
+no API key, because the upload `id` is the credential, so a browser can make them directly.
+If the user cancels, [abort the upload](/api-reference/upload/abort-multipart-upload) to
+delete the parts sent so far.
 
 ### Uploading to Secure Folders
 

@@ -3,9 +3,36 @@
   "theme": "mint",
   "name": "Dreep API Documentation",
   "colors": {
-    "primary": "#10B981",
-    "light": "#34D399",
-    "dark": "#059669"
+    "primary": "#4A073A",
+    "light": "#10B981",
+    "dark": "#4A073A"
+  },
+  "background": {
+    "color": {
+      "light": "#f4f4f5",
+      "dark": "#060607"
+    },
+    "image": {
+      "light": "/images/background/glow-light.svg",
+      "dark": "/images/background/glow-dark.svg"
+    }
+  },
+  "fonts": {
+    "heading": {
+      "family": "League Spartan",
+      "weight": 300
+    },
+    "body": {
+      "family": "Inter"
+    }
+  },
+  "styling": {
+    "codeblocks": {
+      "theme": {
+        "light": "github-light",
+        "dark": "github-dark"
+      }
+    }
   },
   "favicon": "/favicon.ico",
   "api": {
@@ -21,16 +48,38 @@
         "tab": "Guides",
         "groups": [
           {
-            "group": "Getting Started",
+            "group": "Getting started",
             "icon": "rocket",
             "pages": [
               "index",
               "quickstart",
-              "integrations/cloudflare-r2-transforms"
+              "concepts",
+              "authentication",
+              "errors",
+              "limits"
             ]
           },
           {
-            "group": "Security & Access",
+            "group": "Upload",
+            "icon": "cloud-arrow-up",
+            "pages": [
+              "guides/uploading",
+              "guides/folders-and-paths"
+            ]
+          },
+          {
+            "group": "Transform",
+            "icon": "wand-magic-sparkles",
+            "pages": [
+              "transformations/images",
+              "transformations/videos",
+              "transformations/documents",
+              "transformations/recipes",
+              "guides/presets"
+            ]
+          },
+          {
+            "group": "Security",
             "icon": "shield-check",
             "pages": [
               "security/folders",
@@ -39,32 +88,22 @@
             ]
           },
           {
-            "group": "Guides",
-            "icon": "book-open",
+            "group": "AI features",
+            "icon": "sparkles",
             "pages": [
-              "guides/uploading",
-              "guides/folders-and-paths",
-              "guides/presets",
-              "guides/byob-storage",
               "guides/text-extraction",
+              "guides/background-removal",
               "guides/image-tags",
-              "guides/image-search",
-              "guides/webhooks"
+              "guides/image-search"
             ]
           },
           {
-            "group": "Media Transformations",
-            "icon": "wand-magic-sparkles",
-            "pages": [
-              "transformations/images",
-              "transformations/videos",
-              "transformations/documents"
-            ]
-          },
-          {
-            "group": "Integrations",
+            "group": "Storage and integrations",
             "icon": "link",
             "pages": [
+              "guides/byob-storage",
+              "integrations/cloudflare-r2-transforms",
+              "guides/webhooks",
               "integrations/cloudinary",
               "integrations/amazon-s3",
               "integrations/cloudflare-r2"
@@ -81,7 +120,27 @@
             "pages": [
               "api-reference/upload/upload-media",
               "api-reference/upload/create-presigned-upload",
+              "api-reference/upload/upload-file-bytes",
               "api-reference/upload/confirm-upload"
+            ]
+          },
+          {
+            "group": "Multipart Upload",
+            "icon": "layer-group",
+            "pages": [
+              "api-reference/upload/start-multipart-upload",
+              "api-reference/upload/upload-part",
+              "api-reference/upload/complete-multipart-upload",
+              "api-reference/upload/abort-multipart-upload"
+            ]
+          },
+          {
+            "group": "Delivery",
+            "icon": "bolt",
+            "pages": [
+              "api-reference/media/fetch-media",
+              "api-reference/media/fetch-media-path-transforms",
+              "api-reference/media/fetch-bucket-path"
             ]
           },
           {
@@ -128,7 +187,6 @@
             "group": "Media",
             "icon": "image",
             "pages": [
-              "api-reference/media/fetch-media",
               "api-reference/media/list-media",
               "api-reference/media/delete-media"
             ]
@@ -399,6 +457,31 @@
             ]
           },
           {
+            "group": "Image Tags",
+            "pages": [
+              "go-sdk/tags/tag-image",
+              "go-sdk/tags/tag-media",
+              "go-sdk/tags/get-media-tags",
+              "go-sdk/tags/set-media-tags",
+              "go-sdk/tags/list-tags"
+            ]
+          },
+          {
+            "group": "Image Search",
+            "pages": [
+              "go-sdk/search/index-media",
+              "go-sdk/search/find-similar-media",
+              "go-sdk/search/search-media"
+            ]
+          },
+          {
+            "group": "Documents",
+            "icon": "file-lines",
+            "pages": [
+              "go-sdk/documents/convert-document"
+            ]
+          },
+          {
             "group": "Media",
             "icon": "image",
             "pages": [
@@ -486,8 +569,8 @@
     ],
     "primary": {
       "type": "button",
-      "label": "Website",
-      "href": "https://dreep.cloud"
+      "label": "Dashboard",
+      "href": "https://app.dreep.cloud"
     }
   },
   "contextual": {

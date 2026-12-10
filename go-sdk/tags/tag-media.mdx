@@ -1,0 +1,57 @@
+---
+title: "Tag Media"
+description: "Tag a stored image and save the tags on it with client.TagMedia()."
+---
+
+```go
+result, err := client.TagMedia(ctx, asset.ID)
+
+result.TagStatus // dreep.TagStatusDone
+result.Cached    // false
+result.Tags      // [{Name: "sneaker", Confidence: 98.2, Source: "ai"}, …]
+```
+
+To tag images as they're uploaded, set `AutoTag: dreep.Ptr(true)` on
+[`Upload`](/go-sdk/upload/upload-media) or
+[`PresignUpload`](/go-sdk/upload/create-presigned-upload) instead.
+
+## Signature
+
+```go
+func (c *Client) TagMedia(ctx context.Context, id string) (*dreep.TaggedMedia, error)
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | **Required.** The image's `ID` |
+
+## Returns
+
+```go
+type TaggedMedia struct {
+    Tags      []dreep.SavedTag
+    TagStatus dreep.TagStatus // TagStatusDone when tagging finished
+    Cached    bool            // true when the same image was tagged before
+}
+
+type SavedTag struct {
+    Name       string
+    Confidence *float64        // nil for tags you set yourself
+    Source     dreep.TagSource // TagSourceAI or TagSourceManual
+}
+```
+
+When `Cached` is `true` you weren't charged again.
+
+Running it again replaces Dreep's tags. Tags you set with
+[`SetMediaTags`](/go-sdk/tags/set-media-tags) are kept.
+
+## Errors
+
+`e` is the [`*dreep.Error`](/go-sdk/errors#the-error-type) unwrapped with `errors.As(err, &e)`.
+
+| Check | Cause |
+| :--- | :--- |
+| `dreep.IsPaymentRequired(err)` | The account has no credit left for tagging |
+| `e.StatusCode == 400` | Not an image in this project, or its upload hasn't finished |
+| `e.StatusCode == 502` | Tagging failed. Nothing was charged, so try again |

@@ -1,0 +1,36 @@
+---
+title: "List Tags"
+description: "List the project's tags with image counts using client.ListTags()."
+---
+
+```go
+tags, err := client.ListTags(ctx, nil)
+// [{Name: "sneaker", ImageCount: 12}, {Name: "red", ImageCount: 9}, …]
+
+// Autocomplete
+matches, err := client.ListTags(ctx, &dreep.ListTagsOptions{Search: "sne"})
+```
+
+Most used first. To list the images behind a tag, pass it to
+[`ListMedia`](/go-sdk/media/list-media#filtering-by-tag).
+
+## Signature
+
+```go
+func (c *Client) ListTags(ctx context.Context, o *dreep.ListTagsOptions) ([]dreep.TagCount, error)
+```
+
+Pass `nil` for every tag, up to the default limit.
+
+## `ListTagsOptions`
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `Search` | `string` | Only tags starting with this text |
+| `Limit` | `int` | Up to 200. Defaults to `50` |
+
+## Returns
+
+`[]dreep.TagCount`, each with `Name` and `ImageCount`.
+
+Free.

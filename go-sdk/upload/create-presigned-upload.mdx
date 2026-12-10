@@ -34,6 +34,8 @@ func (c *Client) PresignUpload(ctx context.Context, o dreep.PresignOptions) (*dr
 | `Format` | `dreep.Format` | Target format to re-encode to on confirm |
 | `PresetKey` | `string` | A saved preset, applied on confirm |
 | `ContentHash` | `string` | Hex SHA-256 of the file — lets Dreep skip content it already has |
+| `AutoTag` | `*bool` | Set `dreep.Ptr(true)` to tag the image once confirmed. Charged per image |
+| `AutoIndex` | `*bool` | Set `dreep.Ptr(true)` to index the image for search once confirmed. Charged per image |
 
 ## Returns
 
@@ -43,8 +45,13 @@ type PresignedUpload struct {
     UploadURL     string // empty when AlreadyExists is true
     ContentType   string
     AlreadyExists bool
+    TagStatus     dreep.TagStatus   // "pending" when AutoTag was set for an image
+    IndexStatus   dreep.IndexStatus // "pending" when AutoIndex was set for an image
 }
 ```
+
+Tagging and indexing wait until the upload is confirmed. `UploadPresigned` takes
+`AutoTag` and `AutoIndex` through its embedded `PresignOptions`.
 
 The upload URL is single-use and valid for 10 minutes. Until
 [`ConfirmUpload`](/go-sdk/upload/confirm-upload) is called the asset stays `pending` and is

@@ -1,0 +1,129 @@
+---
+title: "Background removal"
+sidebarTitle: "Background removal"
+description: "Cut the subject out of an image, store it with a transparent background, and serve it on any colour."
+---
+
+Send an image to Dreep and get back a cutout of the subject with a transparent
+background. The cutout is saved as a new asset in your project, so you can serve and
+transform it like any other file.
+
+Good for product photos, profile pictures and catalogue images that need a clean,
+consistent background.
+
+## Remove a background
+
+<CodeGroup>
+```bash curl
+curl -X POST "https://api.dreep.cloud/api/v1/bg-remove" \
+  -H "Authorization: Bearer $DREEP_API_KEY" \
+  -F "file=@shoe.jpg" \
+  -F "folder=products/cutouts"
+```
+
+```ts Node
+const cutout = await dreep.removeBackground({
+  file: fs.createReadStream("shoe.jpg"),
+  folder: "products/cutouts",
+});
+```
+
+```python Python
+cutout = client.remove_background(Path("shoe.jpg"), folder="products/cutouts")
+```
+
+```go Go
+f, err := os.Open("shoe.jpg")
+if err != nil {
+    return err
+}
+defer f.Close()
+
+result, err := client.RemoveBackground(ctx, f, "shoe.jpg", &dreep.RemoveBackgroundOptions{
+    Destination: dreep.Destination{Folder: "products/cutouts"},
+})
+```
+</CodeGroup>
+
+The response is the stored cutout:
+
+```json
+{
+  "message": "Background removal successful",
+  "data": {
+    "asset": {
+      "id": "7d41c0ba-5e2f-4c1a-9b7e-2a6f0c3d8e11",
+      "url": "https://cdn.dreep.cloud/api/v1/fetch/7d41c0ba-5e2f-4c1a-9b7e-2a6f0c3d8e11.png",
+      "format": "png",
+      "width": 1400,
+      "height": 1400,
+      "sizeBytes": 180400
+    }
+  }
+}
+```
+
+Send a JPEG, PNG or WebP image. The SDKs return the `asset` object directly.
+
+## Options
+
+| Field | Description |
+| :--- | :--- |
+| `file` | **Required.** The image to cut out |
+| `format` | `png` (default) or `webp`. Both keep transparency; `webp` files are smaller |
+| `folder` | Folder path to save the cutout in. Missing folders are created |
+| `folderId` | ID of an existing folder, instead of `folder` |
+| `autoCreateFolders` | Set to `false` to fail if `folder` doesn't exist |
+
+With no folder, the cutout goes into your project's default folder.
+
+## Serve it on a background colour
+
+The cutout keeps its transparency. To show it on a colour, add `bg` to its URL as a hex
+value without the `#`:
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/7d41c0ba-5e2f-4c1a-9b7e-2a6f0c3d8e11.png?bg=ffffff
+https://cdn.dreep.cloud/api/v1/fetch/7d41c0ba-5e2f-4c1a-9b7e-2a6f0c3d8e11.png?bg=f4f4f5&width=600&format=webp
+```
+
+`bg` is an ordinary transform, so one removal can serve any number of colours and sizes.
+You pay for the removal once. Each new version counts as a transformation, like any other.
+
+The SDKs build these URLs for you:
+
+<CodeGroup>
+```ts Node
+const onWhite = dreep.url(cutout, { bg: "ffffff", width: 600, format: "webp" });
+```
+
+```python Python
+on_white = client.url(cutout, {"bg": "ffffff", "width": 600, "format": "webp"})
+```
+
+```go Go
+onWhite := client.URL(result.Asset.ID, &dreep.Transform{BG: "ffffff", Width: 600, Format: dreep.FormatWebP})
+```
+</CodeGroup>
+
+## Pricing
+
+Each removal costs $0.01 (₦10), taken from your plan's included usage or your credit.
+With no credit left, the endpoint returns `402` and nothing is stored. See
+[pricing](https://www.dreep.cloud/pricing).
+
+## Errors
+
+| Response | Cause |
+| :--- | :--- |
+| `400` | The file isn't a readable image, or `format` isn't `png` or `webp` |
+| `401` | Missing or invalid API key |
+| `402` | No usage or credit left for background removal |
+| `404` | `folder` doesn't exist and `autoCreateFolders` is `false` |
+
+## Reference
+
+- API: [Remove background](/api-reference/bg-remove/remove-background)
+- SDKs: [Node](/node-sdk/bg-remove/remove-background),
+  [Python](/python-sdk/bg-remove/remove-background),
+  [Go](/go-sdk/bg-remove/remove-background)

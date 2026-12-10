@@ -1,7 +1,7 @@
 ---
 title: "Webhooks"
+sidebarTitle: "Webhooks"
 description: "Get an HTTP request on your server when an upload is ready, a conversion finishes, an import completes or a plan limit is hit."
-icon: "webhook"
 ---
 
 Much of what Dreep does finishes after your API call returns: a presigned upload lands, a video transform completes, a document conversion runs, an import works through a bucket. Instead of polling, add a webhook endpoint and Dreep sends a signed `POST` to your server when each of these happens.

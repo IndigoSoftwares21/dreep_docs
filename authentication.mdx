@@ -1,0 +1,67 @@
+---
+title: "Authentication"
+sidebarTitle: "Authentication"
+description: "Send your API key as a Bearer token, keep it on your server, and use the signing secret for signed URLs."
+---
+
+## API keys
+
+Every request to `api.dreep.cloud` needs an API key in the `Authorization` header:
+
+```bash
+curl "https://api.dreep.cloud/api/v1/media" \
+  -H "Authorization: Bearer drp_live_xxxxx"
+```
+
+To create a key, open your project in the [dashboard](https://app.dreep.cloud) and go to
+**API Keys**. Keys start with `drp_live_` and belong to one project.
+
+<Warning>
+  A key can read, upload and delete every file in its project. Keep it in an environment
+  variable on your server. Never put it in a browser, a mobile app or a public repository.
+</Warning>
+
+The SDKs read the key from the `DREEP_API_KEY` environment variable:
+
+<CodeGroup>
+```ts Node
+const dreep = new Dreep({ apiKey: process.env.DREEP_API_KEY });
+```
+
+```python Python
+client = Dreep()  # reads DREEP_API_KEY
+```
+
+```go Go
+client, err := dreep.New(os.Getenv("DREEP_API_KEY"))
+```
+</CodeGroup>
+
+## Requests that don't need a key
+
+| Request | Why no key |
+| :--- | :--- |
+| `GET cdn.dreep.cloud/api/v1/fetch/...` | Delivery URLs go in `<img>` tags, which can't send headers. The file's folder controls access |
+| `PUT` to an upload URL from [presigned uploads](/api-reference/upload/create-presigned-upload) | The upload URL is the credential. It is single-use and expires quickly |
+
+Presigned uploads are how you let a browser or mobile app upload without your key: your
+server asks for an upload URL, and the app sends the file to it.
+
+## URL signing secret
+
+Files in signed folders need a signature in their URL. Your server makes it with the
+project's **URL signing secret**, which is separate from your API keys. You'll find it on
+the **API Keys** page, under **URL Signing Secret**. If it leaks, click **Rotate Secret**.
+URLs signed with the old secret stop working straight away.
+
+See [Signed URLs](/security/signed-urls) for how to sign.
+
+## Errors
+
+| Response | Cause |
+| :--- | :--- |
+| `401` "Missing or invalid Authorization header" | No header, or it doesn't start with `Bearer ` |
+| `401` "Invalid API key format" | The value isn't a Dreep key |
+| `401` "Invalid API key" | The key doesn't exist or was deleted |
+
+See [Errors](/errors) for every status code.

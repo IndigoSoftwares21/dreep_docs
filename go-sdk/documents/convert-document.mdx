@@ -1,0 +1,107 @@
+---
+title: "Convert Document"
+description: "Convert between document formats with client.ConvertDocument()."
+---
+
+Converts a document: Word to PDF, PDF to Word, spreadsheets, or a single PDF page to an
+image. The result is stored as a new asset.
+
+```go
+f, err := os.Open("contract.docx")
+if err != nil {
+    return err
+}
+defer f.Close()
+
+pdf, err := client.ConvertDocument(ctx, f, "contract.docx", dreep.ConvertDocumentOptions{
+    Format:      dreep.FormatPDF,
+    Destination: dreep.Destination{Folder: "contracts"},
+})
+pdf.URL
+```
+
+## Signature
+
+```go
+func (c *Client) ConvertDocument(ctx context.Context, file io.Reader, filename string, o dreep.ConvertDocumentOptions) (*dreep.ConvertedDocument, error)
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `file` | `io.Reader` | **Required.** The document to convert |
+| `filename` | `string` | **Required.** Name of the source file. Its extension tells Dreep the type |
+| `o` | `dreep.ConvertDocumentOptions` | **Required.** At least `Format` |
+
+### `ConvertDocumentOptions`
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `Format` | `dreep.Format` | **Required.** Target format |
+| `Page` | `int` | 1-based page to render, when converting a PDF to `png` or `jpeg` |
+| `Destination` | [`dreep.Destination`](/go-sdk/upload/upload-media#destination) | Embedded. `Folder`, `Key` or `FolderID`. Empty saves to the project's default folder |
+| `AutoCreateFolders` | `*bool` | Set `dreep.Ptr(false)` to require the path already exists |
+
+`Format` is one of `FormatPDF`, `FormatDOCX`, `FormatODT`, `FormatRTF`, `FormatXLSX`,
+`FormatODS`, `FormatCSV`, `FormatPPTX`, `FormatODP`, `FormatPNG` or `FormatJPEG`.
+Documents convert within their own family, so a spreadsheet can't become a Word document.
+PDFs convert to `docx`, `png` or `jpeg`.
+
+## Returns
+
+```go
+type ConvertedDocument struct {
+    ID        string
+    URL       string    // "https://cdn.dreep.cloud/api/v1/fetch/9a1b7c42-….pdf"
+    Filename  string    // "contract.pdf"
+    Format    string    // "pdf"
+    Mimetype  string    // "application/pdf"
+    SizeBytes flexInt64 // read with .Int64(); 0 while processing
+    Status    string    // "ready" or "processing"
+    FolderID  string
+}
+```
+
+## A PDF page as an image
+
+```go
+slide, err := client.ConvertDocument(ctx, f, "deck.pdf", dreep.ConvertDocumentOptions{
+    Format: dreep.FormatPNG,
+    Page:   2,
+})
+```
+
+## Long conversions
+
+The API waits up to two minutes. A document that takes longer comes back with
+`Status == "processing"`, and its URL answers `202` until the result is ready:
+
+```go
+doc, err := client.ConvertDocument(ctx, f, "manual.pdf", dreep.ConvertDocumentOptions{
+    Format: dreep.FormatDOCX,
+})
+if err != nil {
+    return err
+}
+if doc.Status == "processing" {
+    // the file is still converting; SizeBytes is 0 until it's ready
+}
+```
+
+<Note>
+  Converting at delivery time works too: request a different format on any document
+  asset's URL, such as `client.URL(asset.ID, &dreep.Transform{Format: dreep.FormatPDF})`,
+  and the conversion happens on the fly and is cached. See
+  [Document conversions](/transformations/documents).
+</Note>
+
+## Errors
+
+`e` is the [`*dreep.Error`](/go-sdk/errors#the-error-type) unwrapped with `errors.As(err, &e)`.
+
+| Check | Cause |
+| :--- | :--- |
+| `dreep.IsPaymentRequired(err)` | No credit left for conversions or storage, or a paid-only conversion on the Free plan |
+| `e.StatusCode == 400` | Unsupported source type, a conversion that isn't offered, or a document that can't be read |
+| `e.StatusCode == 413` | The document is over your plan's size limit |
+
+Like every upload, this is never retried automatically.
