@@ -1,0 +1,49 @@
+---
+title: "Index Media"
+description: "Index a stored image for similar and text search with client.IndexMedia()."
+---
+
+```go
+result, err := client.IndexMedia(ctx, asset.ID)
+
+result.IndexStatus // dreep.IndexStatusDone
+result.Cached      // false
+```
+
+To index images as they're uploaded, set `AutoIndex: dreep.Ptr(true)` on
+[`Upload`](/go-sdk/upload/upload-media) or
+[`PresignUpload`](/go-sdk/upload/create-presigned-upload) instead.
+
+## Signature
+
+```go
+func (c *Client) IndexMedia(ctx context.Context, id string) (*dreep.IndexedMedia, error)
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | **Required.** The image's `ID` |
+
+## Returns
+
+```go
+type IndexedMedia struct {
+    IndexStatus dreep.IndexStatus // IndexStatusDone when the image can be searched
+    Cached      bool              // true when the same image was indexed before
+}
+```
+
+When `Cached` is `true` you weren't charged again.
+
+Indexing is charged per image. See [billing](/guides/image-search#billing).
+
+## Errors
+
+`e` is the [`*dreep.Error`](/go-sdk/errors#the-error-type) unwrapped with `errors.As(err, &e)`.
+
+| Check | Cause |
+| :--- | :--- |
+| `dreep.IsPaymentRequired(err)` | The account has no credit left for indexing |
+| `e.StatusCode == 400` | Not an image in this project, its upload hasn't finished, or it isn't a readable image |
+| `e.StatusCode == 502` | Indexing failed. Nothing was charged, so try again |
+| `e.StatusCode == 503` | Image search isn't available right now |

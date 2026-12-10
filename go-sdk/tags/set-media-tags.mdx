@@ -1,0 +1,36 @@
+---
+title: "Set Media Tags"
+description: "Replace a stored image's tags with your own list using client.SetMediaTags()."
+---
+
+```go
+tags, err := client.SetMediaTags(ctx, asset.ID, []string{"sneaker", "red shoe", "summer sale"})
+```
+
+The list becomes the image's tags, and anything not in it is removed. Tags the image
+already has keep their source and confidence; new ones are saved as `manual`. Pass an
+empty or `nil` slice to remove every tag. Free.
+
+## Signature
+
+```go
+func (c *Client) SetMediaTags(ctx context.Context, id string, tags []string) ([]dreep.SavedTag, error)
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | **Required.** The image's `ID` |
+| `tags` | `[]string` | Up to 50 tags of letters, numbers, spaces and hyphens, at most 64 characters each. Stored lowercase |
+
+## Returns
+
+The image's saved tags, as `[]dreep.SavedTag`. See
+[`TagMedia`](/go-sdk/tags/tag-media#returns) for the fields.
+
+## Errors
+
+`e` is the [`*dreep.Error`](/go-sdk/errors#the-error-type) unwrapped with `errors.As(err, &e)`.
+
+| Check | Cause |
+| :--- | :--- |
+| `e.StatusCode == 400` | Too many tags, or a tag with characters that aren't allowed |

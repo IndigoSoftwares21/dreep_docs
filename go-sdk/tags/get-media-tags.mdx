@@ -1,0 +1,42 @@
+---
+title: "Get Media Tags"
+description: "Read a stored image's tags with client.GetMediaTags()."
+---
+
+```go
+result, err := client.GetMediaTags(ctx, asset.ID)
+
+result.TagStatus // "pending", "done", "failed" or "skipped"
+result.Tags      // [{Name: "beach", Confidence: 91.0, Source: "ai"}, …]
+```
+
+## Signature
+
+```go
+func (c *Client) GetMediaTags(ctx context.Context, id string) (*dreep.MediaTags, error)
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | **Required.** The image's `ID` |
+
+## Returns
+
+```go
+type MediaTags struct {
+    Tags      []dreep.SavedTag // your own tags first, then Dreep's by confidence
+    TagStatus dreep.TagStatus  // empty when tagging was never asked for
+}
+```
+
+`TagStatus` is one of `TagStatusPending`, `TagStatusDone`, `TagStatusFailed` or
+`TagStatusSkipped`. `skipped` means the account had no credit left for tagging when the
+image was uploaded. Call [`TagMedia`](/go-sdk/tags/tag-media) to try again after topping up.
+
+```go
+if result.TagStatus == dreep.TagStatusDone {
+    // ...
+}
+```
+
+Free.

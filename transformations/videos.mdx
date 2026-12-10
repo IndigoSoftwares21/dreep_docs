@@ -1,5 +1,6 @@
 ---
 title: "Video Transformations"
+sidebarTitle: "Video"
 description: "Transcode, trim, and stream adaptive HLS video dynamically."
 ---
 
@@ -25,7 +26,7 @@ Dreep uses a proprietary, high-performance video engine to transform video on th
 
 ---
 
-## 1. Dimensions, Fit & Quality
+## Dimensions, Fit & Quality
 
 Control output resolution, aspect ratio scaling, and visual quality.
 
@@ -45,7 +46,7 @@ https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.mp4?width=1280&height=720&fit=cont
 
 ---
 
-## 2. Trimming & Clipping
+## Trimming & Clipping
 
 You can extract a specific portion of a video by defining start and end timestamps.
 
@@ -63,7 +64,7 @@ https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.mp4?trimStart=10&trimEnd=25
 
 ---
 
-## 3. Formatting & Codecs
+## Formatting & Codecs
 
 Convert videos to different web-optimized formats or codecs. Supported source video formats include **MP4**, **MOV**, and **WebM**.
 
@@ -89,7 +90,7 @@ https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.gif?trimStart=0&trimEnd=3&fps=12
 
 ---
 
-## 4. HLS Adaptive Streaming
+## HLS Adaptive Streaming
 
 For large videos, serving a single massive `.mp4` file is inefficient. Dreep supports **HTTP Live Streaming (HLS)** with **Adaptive Bitrate (ABR)** — your video is encoded into multiple quality renditions and chunked into `.ts` segments. Players automatically switch between qualities in real time based on the viewer's available bandwidth.
 
@@ -146,7 +147,7 @@ Standard HTML5 `<video>` tags do not support HLS natively in all browsers (Safar
 
 ---
 
-## 5. Audio Extraction
+## Audio Extraction
 
 Because it does not require a full video re-encode, Dreep can extract audio tracks from your video assets at lightning speeds (often returning in under 200ms).
 
@@ -172,7 +173,7 @@ https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.mp4?format=wav
 
 ---
 
-## 6. Thumbnail Extraction
+## Thumbnail Extraction
 
 To generate a static thumbnail image from your video, simply request a supported image format (`jpeg`, `jpg`, `png`, or `webp`) and use the `time` parameter to specify the exact timestamp (in seconds) to capture. If `time` exceeds the video's actual duration, Dreep intelligently clamps it to the final frame.
 

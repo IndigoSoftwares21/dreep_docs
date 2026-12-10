@@ -1,0 +1,139 @@
+@import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap");
+
+/*
+ * Landing page look for the docs. Mintlify loads every .css file in this
+ * folder on every page. Brand colours, the grey canvas, fonts and the
+ * background glow are set in docs.json; this file adds white surfaces,
+ * bevels, corner radius, Fira Code and the magenta accent.
+ *
+ * Shadow values are copied 1:1 from dreep_landing_page/constants/bevel.ts
+ * (itself a copy of dreep_dashboard/src/constants/bevel.ts). Change all three
+ * together. Radii match the landing page: 18px for cards and code, full
+ * pills for buttons. Selectors use Mintlify's documented data-layout-item and
+ * data-component-item attributes, which stay stable across their releases.
+ */
+
+:root {
+  --dreep-surface: #ffffff;
+  --dreep-border: #e4e4e7;
+  --dreep-magenta: #cc1d86;
+  --radius-card: 18px;
+  --radius-pill: 9999px;
+
+  --bevel-surface: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 1px 2px rgb(0 0 0 / 0.06);
+  --bevel-raised: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.25);
+  --bevel-float: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 4px 14px rgb(0 0 0 / 0.08);
+  --bevel-popover: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 12px 32px rgb(0 0 0 / 0.12);
+  --bevel-pressed: inset 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.dark {
+  --dreep-surface: #111113;
+  --dreep-border: rgb(255 255 255 / 0.07);
+  --bevel-surface: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3);
+  --bevel-float: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 14px rgb(0 0 0 / 0.4);
+  --bevel-popover: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 12px 32px rgb(0 0 0 / 0.55);
+}
+
+/* Cards, code, callouts, accordions and API panels. */
+.card,
+[data-component-item="code-block"],
+[data-component-item="alert"],
+[data-component-item="accordion"],
+[data-component-item="api-fields"],
+[data-component-item="api-examples"],
+[data-component-item="frame"] {
+  border-color: var(--dreep-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--bevel-surface);
+}
+
+/* White surfaces on the grey canvas, as on the landing page. */
+.card,
+[data-component-item="accordion"],
+[data-component-item="api-fields"],
+[data-layout-item="search-entry"] {
+  background-color: var(--dreep-surface);
+}
+
+/* The current page in the sidebar sits on a white pill. */
+[data-layout-item="sidebar-item"] a[aria-current="page"],
+[data-layout-item="sidebar-item"][aria-current="page"] {
+  background-color: var(--dreep-surface);
+  box-shadow: var(--bevel-surface);
+}
+
+/* Type: light League Spartan headings and Fira Code, like the landing page. */
+h1,
+h2,
+h3,
+h4,
+[data-layout-item="page-title"] {
+  letter-spacing: -0.02em;
+}
+
+code,
+pre,
+kbd {
+  font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Magenta accent on links in page content when hovered. */
+[data-layout-item="content"] a:not(.card):hover {
+  color: var(--dreep-magenta);
+}
+
+/* Code blocks inside a group or panel take the outer corner only. */
+[data-component-item="api-examples"] [data-component-item="code-block"],
+[data-component-item="code-block"] [data-component-item="code-block"] {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.card {
+  transition: box-shadow 150ms ease;
+}
+
+.card:hover {
+  box-shadow: var(--bevel-float);
+}
+
+.card:active {
+  box-shadow: var(--bevel-pressed);
+}
+
+/* Buttons and the search box are pills, as on the landing page. */
+[data-layout-item="navbar-primary"] a,
+a[data-layout-item="navbar-primary"] {
+  border-radius: var(--radius-pill);
+  box-shadow: var(--bevel-raised);
+}
+
+[data-layout-item="navbar-primary"] a:active,
+a[data-layout-item="navbar-primary"]:active {
+  box-shadow: var(--bevel-pressed);
+}
+
+[data-layout-item="search-entry"] {
+  border-radius: var(--radius-pill);
+  box-shadow: var(--bevel-float);
+}
+
+/* Menus and the search dialog. */
+[data-component-item="command-popup"],
+[data-layout-item="search"],
+[data-layout-item="context-switcher-popup"],
+[data-layout-item="dropdown-switcher-popup"],
+[data-layout-item="more-menu-popup"],
+[data-layout-item="tabs-item-popup"],
+[data-layout-item="tabs-more-popup"],
+[data-component-item="tooltip-popup"] {
+  border-radius: var(--radius-card);
+  box-shadow: var(--bevel-popover);
+}
+
+/* Tabs keep the keyboard focus ring but drop the box left after a click. */
+[data-layout-item="tabs-item"]:focus:not(:focus-visible),
+[data-layout-item="tabs-item"] a:focus:not(:focus-visible) {
+  outline: none;
+}

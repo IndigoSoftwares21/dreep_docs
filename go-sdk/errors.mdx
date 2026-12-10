@@ -81,7 +81,7 @@ Limits are lifted by upgrading the plan or topping up credit in the dashboard.
 ## What gets retried
 
 Requests with a replayable body (`PresignUpload`, `ListMedia`, `DeleteMedia`, the folder,
-preset and usage calls) are retried on a `429` or any `5xx`: two retries by default, waiting 500ms before the first and doubling
+preset and usage calls, and the tag and search calls other than `TagImage`) are retried on a `429` or any `5xx`: two retries by default, waiting 500ms before the first and doubling
 from there. A `Retry-After` response header always overrides the computed delay.
 
 ```go
@@ -91,8 +91,8 @@ client, err := dreep.New(key,
 )
 ```
 
-Streaming multipart uploads (`Upload`, `RemoveBackground`, `UploadAndExtractText`) are
-never retried, because their bodies cannot be replayed. A failed upload can therefore
+Streaming multipart uploads (`Upload`, `RemoveBackground`, `UploadAndExtractText`,
+`TagImage`, `ConvertDocument`) are never retried, because their bodies cannot be replayed. A failed upload can therefore
 never store a duplicate asset. `ConfirmUpload` and `ExtractText` are sent once as well.
 Retry those yourself when your own logic makes it safe. Connection failures are returned
 immediately rather than retried.

@@ -1,46 +1,149 @@
 ---
-title: 'Quickstart'
-description: 'Start processing media with Dreep in minutes'
+title: "Quickstart"
+sidebarTitle: "Quickstart"
+description: "Upload your first file and serve a resized copy of it in about five minutes."
 ---
 
-<Note>
-  Building on Node.js? The [Node SDK](/node-sdk/introduction) wraps every endpoint below,
-  types the responses, and generates signed URLs correctly — `npm install dreep`.
-</Note>
+You'll create an API key, upload an image, then serve a smaller WebP version of it by
+changing its URL. Pick your language in any code block and the rest of the page follows.
 
-<Note>
-  Building in Go? The [Go SDK](/go-sdk/introduction) covers the same endpoints with the
-  standard library only — `go get github.com/IndigoSoftwares21/dreep-go`.
-</Note>
+<Steps>
+  <Step title="Create an API key">
+    Sign in to the [Dreep dashboard](https://app.dreep.cloud), open your project and go to
+    **API Keys**. Create a key and copy it. It starts with `drp_live_` and is shown once.
 
-<Note>
-  Building in Python? The [Python SDK](/python-sdk/introduction) ships sync and async
-  clients with typed transforms — `pip install dreep`.
-</Note>
+    Keep it in an environment variable on your server:
 
-<Note>
-  Working with an AI agent? The [MCP server](/mcp/introduction) gives Claude, Cursor, VS
-  Code and others these endpoints as tools — `npx -y dreep-mcp`.
-</Note>
+    ```bash
+    export DREEP_API_KEY="drp_live_..."
+    ```
 
-## Authentication
+    <Warning>
+      The key can read, upload and delete every file in the project. Use it only in server
+      code, never in a browser or mobile app.
+    </Warning>
+  </Step>
 
-All API requests require an API key to be passed via the `Authorization` header as a Bearer token.
+  <Step title="Upload a file">
+    Send any image to the upload endpoint. The SDKs read `DREEP_API_KEY` for you.
 
-```bash
-Authorization: Bearer drp_live_xxxxx
-```
+    <CodeGroup>
+    ```bash curl
+    curl -X POST "https://api.dreep.cloud/api/v1/upload" \
+      -H "Authorization: Bearer $DREEP_API_KEY" \
+      -F "file=@hero.jpg"
+    ```
 
-## Upload and Process Media
+    ```ts Node
+    import fs from "node:fs";
+    import { Dreep } from "dreep";
 
-You can upload and transform media in a single request. 
+    const dreep = new Dreep({ apiKey: process.env.DREEP_API_KEY });
 
-### Example: Uploading an Image
+    const asset = await dreep.upload({ file: fs.createReadStream("hero.jpg") });
+    console.log(asset.url);
+    ```
 
-```bash
-curl -X POST "https://api.dreep.cloud/api/v1/upload" \
-  -H "Authorization: Bearer drp_live_xxxxx" \
-  -F "file=@hero.jpg"
-```
+    ```python Python
+    from pathlib import Path
+    from dreep import Dreep
 
-The response will contain the CDN URL for your newly processed asset.
+    client = Dreep()
+
+    asset = client.upload(Path("hero.jpg"))
+    print(asset.url)
+    ```
+
+    ```go Go
+    client, err := dreep.New(os.Getenv("DREEP_API_KEY"))
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    f, err := os.Open("hero.jpg")
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer f.Close()
+
+    asset, err := client.Upload(ctx, dreep.UploadOptions{File: f, Filename: "hero.jpg"})
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(asset.URL)
+    ```
+    </CodeGroup>
+
+    The API returns the stored file. Its `url` is the address you serve it from:
+
+    ```json
+    {
+      "message": "Upload successful",
+      "data": {
+        "id": "2f928a3f-1d2a-4a2b-8a8b-123456789abc",
+        "url": "https://cdn.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b-8a8b-123456789abc.jpg",
+        "originalFilename": "hero.jpg",
+        "mimetype": "image/jpeg",
+        "width": 2400,
+        "height": 1600,
+        "status": "ready"
+      }
+    }
+    ```
+
+    With no folder given, the file goes into your project's default folder, which is
+    public. See [Folders and access](/security/folders) to lock files down.
+  </Step>
+
+  <Step title="Serve a transformed copy">
+    Add parameters to the `url` to resize or convert the file when it's requested. The
+    original stays as it is, and each version is cached after the first request.
+
+    <CodeGroup>
+    ```text URL
+    https://cdn.dreep.cloud/api/v1/fetch/2f928a3f-1d2a-4a2b-8a8b-123456789abc.jpg?width=800&format=webp
+    ```
+
+    ```ts Node
+    const small = dreep.url(asset, { width: 800, format: "webp" });
+    ```
+
+    ```python Python
+    small = client.url(asset, {"width": 800, "format": "webp"})
+    ```
+
+    ```go Go
+    small := client.URL(asset.ID, &dreep.Transform{Width: 800, Format: dreep.FormatWebP})
+    ```
+    </CodeGroup>
+
+    Put that URL in an `<img>` tag, a CSS background or an email. Building the URL needs no
+    API key and makes no request, so it is safe to do while rendering a page.
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Core concepts" icon="lightbulb" href="/concepts">
+    Projects, keys, assets, folders and how a delivery URL is built.
+  </Card>
+  <Card title="Image transformations" icon="image" href="/transformations/images">
+    Every parameter for resizing, cropping, converting and effects.
+  </Card>
+  <Card title="Uploading" icon="cloud-arrow-up" href="/guides/uploading">
+    Upload large files or upload straight from a browser.
+  </Card>
+  <Card title="Signed URLs" icon="key" href="/security/signed-urls">
+    Serve files that expire, for paid or personal content.
+  </Card>
+</CardGroup>
+
+## Prefer a library or an agent?
+
+<CardGroup cols={4}>
+  <Card title="Node" icon="node-js" href="/node-sdk/introduction">`npm install dreep`</Card>
+  <Card title="Python" icon="python" href="/python-sdk/introduction">`pip install dreep`</Card>
+  <Card title="Go" icon="golang" href="/go-sdk/introduction">`go get` the module</Card>
+  <Card title="MCP" icon="robot" href="/mcp/introduction">`npx -y dreep-mcp`</Card>
+</CardGroup>

@@ -1,0 +1,54 @@
+---
+title: "Errors"
+sidebarTitle: "Errors"
+description: "What each status code means, the shape of an error response, and which requests are safe to retry."
+---
+
+## Error response
+
+Errors come back as JSON with a readable `message` and the status `code`:
+
+```json
+{
+  "message": "Invalid API key",
+  "code": 401
+}
+```
+
+When a request fails validation, `validationErrors` lists each problem field:
+
+```json
+{
+  "message": "Validation failed",
+  "code": 400,
+  "validationErrors": [
+    { "path": ["width"], "message": "Number must be less than or equal to 4000" }
+  ]
+}
+```
+
+A browser opening a delivery URL that fails gets a short HTML error page instead of JSON.
+
+## Status codes
+
+| Code | Meaning | What to do |
+| :--- | :--- | :--- |
+| `200` | Success | |
+| `202` | A video or document version is still being made | Request the same URL again after a few seconds |
+| `400` | The request is invalid, such as an unknown transform value or a conversion between file families | Fix the request using `message` and `validationErrors` |
+| `401` | Missing or invalid API key, a signed URL without a valid signature, or a file in a private folder | Check the key, or sign the URL again |
+| `402` | Your plan's limit for this feature is reached, or the project is frozen for an unpaid bill | Upgrade or pay in the dashboard |
+| `404` | The file, folder or preset doesn't exist | Check the ID or path |
+| `429` | Too many requests | Wait and retry with backoff. See [Limits](/limits#rate-limits) |
+| `500` | Something went wrong on Dreep's side | Retry with backoff. If it keeps happening, email [hello@dreep.cloud](mailto:hello@dreep.cloud) |
+
+## Retrying
+
+Retry `202`, `429` and `500` responses after waiting, doubling the wait each time.
+
+Don't retry uploads automatically. If the first attempt reached Dreep, a retry stores the
+file twice and you pay for both. The SDKs never retry uploads for this reason, though some
+retry other calls on `429` and `5xx`.
+
+Every SDK maps these codes to typed errors:
+[Node](/node-sdk/errors), [Python](/python-sdk/errors) and [Go](/go-sdk/errors).

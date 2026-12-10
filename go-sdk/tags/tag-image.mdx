@@ -1,0 +1,62 @@
+---
+title: "Tag Image"
+description: "Find out what's in an image with client.TagImage(), without storing it."
+---
+
+```go
+f, err := os.Open("shoe.jpg")
+if err != nil {
+    return err
+}
+defer f.Close()
+
+result, err := client.TagImage(ctx, f, "shoe.jpg", nil)
+
+result.Tags[0].Name // "sneaker"
+result.Cached       // false
+```
+
+To keep tags on an image you've uploaded, use [`TagMedia`](/go-sdk/tags/tag-media).
+
+## Signature
+
+```go
+func (c *Client) TagImage(ctx context.Context, file io.Reader, filename string, o *dreep.TagImageOptions) (*dreep.TaggedImage, error)
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `file` | `io.Reader` | **Required.** The image to tag. HEIC and AVIF work too |
+| `filename` | `string` | **Required.** Name of the source file |
+| `o` | `*dreep.TagImageOptions` | Optional. Pass `nil` to keep every tag |
+
+### `TagImageOptions`
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `MinConfidence` | `float64` | Leave out tags Dreep is less sure of than this, from 0 to 100 |
+
+## Returns
+
+```go
+type TaggedImage struct {
+    Tags   []dreep.ImageTag // Name (lowercase) and Confidence, from 0 to 100
+    Cached bool             // true when the same image was tagged before
+}
+```
+
+When `Cached` is `true` you weren't charged again.
+
+Charged per image. See [Image Tags and Search](/guides/image-tags#billing).
+
+## Errors
+
+`e` is the [`*dreep.Error`](/go-sdk/errors#the-error-type) unwrapped with `errors.As(err, &e)`.
+
+| Check | Cause |
+| :--- | :--- |
+| `dreep.IsPaymentRequired(err)` | The account has no credit left for tagging |
+| `e.StatusCode == 400` | The file isn't an image Dreep can read |
+| `e.StatusCode == 502` | Tagging failed. Nothing was charged, so try again |
+
+Like every upload, this is never retried automatically.

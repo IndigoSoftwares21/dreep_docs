@@ -37,6 +37,8 @@ func (c *Client) Upload(ctx context.Context, o dreep.UploadOptions) (*dreep.Medi
 | `Destination` | `dreep.Destination` | Embedded. Where the asset lands — see below |
 | `AutoCreateFolders` | `*bool` | Set `dreep.Ptr(false)` to require the path already exists |
 | `Transform` | [`*dreep.Transform`](/go-sdk/media/build-url#transform-fields) | Applied **before** storage |
+| `AutoTag` | `*bool` | Set `dreep.Ptr(true)` to tag the image in the background once it's stored. Charged per image. See [Image tags](/guides/image-tags) |
+| `AutoIndex` | `*bool` | Set `dreep.Ptr(true)` to index the image for similar and text search once it's stored. Charged per image. See [Image search](/guides/image-search) |
 | `KnownSize` | `int64` | Size of `File` in bytes. Sets an exact `Content-Length` instead of chunked encoding |
 
 ### `Destination`
@@ -70,7 +72,9 @@ type MediaAsset struct {
     FolderID         string
     ProjectID        string
     CreatedAt        time.Time
-    // Filename, Type, AssetType and Folder are filled by listings
+    TagStatus        dreep.TagStatus   // "pending" — images only, when AutoTag was set
+    IndexStatus      dreep.IndexStatus // "pending" — images only, when AutoIndex was set
+    // Filename, Type, AssetType, Folder and Tags are filled by listings
 }
 ```
 
@@ -78,6 +82,27 @@ type MediaAsset struct {
   The API sends `sizeBytes` as a string, because Postgres `BIGINT` columns serialise that
   way over JSON. The SDK decodes either form; call `asset.SizeBytes.Int64()` for the value.
 </Note>
+
+## Tagging and indexing on upload
+
+Set `AutoTag`, `AutoIndex`, or both, to start the work in the background once the file is
+stored. Both are charged per image and ignored for files that aren't images, and each
+returns a status on the asset:
+
+```go
+asset, err := client.Upload(ctx, dreep.UploadOptions{
+    File:      f,
+    Filename:  "hero.jpg",
+    AutoTag:   dreep.Ptr(true),
+    AutoIndex: dreep.Ptr(true),
+})
+
+asset.TagStatus   // dreep.TagStatusPending
+asset.IndexStatus // dreep.IndexStatusPending
+```
+
+Poll [`GetMediaTags`](/go-sdk/tags/get-media-tags) for the tags, and use
+[`SearchMedia`](/go-sdk/search/search-media) once indexing finishes.
 
 ## Transforming on upload
 

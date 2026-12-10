@@ -29,6 +29,8 @@ Pass `nil` for the first page with default settings.
 | `Folder` | `string` | Slug path to list. Mutually exclusive with `FolderID` |
 | `FolderID` | `string` | UUID of the folder to list |
 | `Recursive` | `bool` | With a folder filter, include every subfolder beneath it |
+| `Tags` | `[]string` | Only images carrying these tags, up to 10. Files never match |
+| `Match` | `dreep.TagMatch` | `TagMatchAll` (default) needs every tag, `TagMatchAny` needs one |
 
 ## Returns
 
@@ -40,8 +42,8 @@ type MediaPage struct {
 ```
 
 Each listed asset fills `ID`, `Filename`, `URL`, `Type` (MIME type), `SizeBytes`,
-`AssetType` (`"image"`, `"video"` or `"file"`), `Folder`, `FolderID` and `CreatedAt`.
-Read `SizeBytes` with `.Int64()`.
+`AssetType` (`"image"`, `"video"` or `"file"`), `Folder`, `FolderID`, `CreatedAt` and,
+for images, `Tags` (empty when the image has none). Read `SizeBytes` with `.Int64()`.
 
 Pass an item's `ID` straight to [`URL`](/go-sdk/media/build-url) to transform it:
 
@@ -58,6 +60,19 @@ client.ListMedia(ctx, &dreep.ListMediaOptions{FolderID: "78b52933-…"})
 
 An unknown folder path returns a 400 (`dreep.IsInvalidRequest`), so a typo doesn't look
 like an empty folder.
+
+## Filtering by tag
+
+```go
+page, err := client.ListMedia(ctx, &dreep.ListMediaOptions{
+    Tags:  []string{"sneaker", "red"},
+    Match: dreep.TagMatchAny,
+})
+```
+
+Every image in the list carries its `Tags`. [`ListAllMedia`](/go-sdk/media/list-all-media)
+takes the same filters. To find images by a description instead, use
+[`SearchMedia`](/go-sdk/search/search-media).
 
 Only assets with status `ready` are listed, newest first, so a presigned upload that hasn't
 been [confirmed](/go-sdk/upload/confirm-upload) won't appear.

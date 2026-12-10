@@ -1,0 +1,56 @@
+---
+title: "Find Similar Media"
+description: "Find images that look like a stored image with client.FindSimilarMedia()."
+---
+
+```go
+lookalikes, err := client.FindSimilarMedia(ctx, asset.ID, &dreep.SearchOptions{Limit: 8})
+
+for _, r := range lookalikes {
+    fmt.Println(r.Filename, r.Score, r.Tags)
+}
+```
+
+The image must be [indexed](/go-sdk/search/index-media) first, and isn't included in its
+own results.
+
+Finding similar images is free. Indexing is charged per image.
+
+## Signature
+
+```go
+func (c *Client) FindSimilarMedia(ctx context.Context, id string, o *dreep.SearchOptions) ([]*dreep.SearchResult, error)
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | **Required.** An indexed image's `ID` |
+| `o` | `*dreep.SearchOptions` | Optional. Pass `nil` for the defaults |
+
+## `SearchOptions`
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `Limit` | `int` | Up to 100. Defaults to `20` |
+| `MinScore` | `float64` | Leave out matches scoring below this, from 0 to 1. Similar images usually score 0.8 and up |
+
+## Returns
+
+`[]*dreep.SearchResult`, best first:
+
+```go
+type SearchResult struct {
+    dreep.MediaAsset         // the listing fields, including Tags
+    Score            float64 // how close the match is, up to 1
+}
+```
+
+See [`ListMedia`](/go-sdk/media/list-media#returns) for the listing fields.
+
+## Errors
+
+`e` is the [`*dreep.Error`](/go-sdk/errors#the-error-type) unwrapped with `errors.As(err, &e)`.
+
+| Check | Cause |
+| :--- | :--- |
+| `e.StatusCode == 400` | Not an image in this project, or not indexed yet |

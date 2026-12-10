@@ -1,0 +1,154 @@
+---
+title: "Recipes"
+description: "Copy-ready URLs for avatars, placeholders, responsive images, social images, cutouts, video posters and PDF previews."
+---
+
+Each recipe is a delivery URL you can drop into your app. Replace the asset ID with your
+own. Parameters are explained on [Image transformations](/transformations/images).
+
+## Round avatar
+
+A square crop that keeps the face in view, cut to a circle:
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/<id>?width=128&height=128&fit=cover&gravity=attention&radius=max&format=webp
+```
+
+<Frame caption="radius=max on a square crop">
+  <img src="/images/transforms/radius-max.png" alt="An image cropped to a circle" width="192" />
+</Frame>
+
+Use `webp` or `png` so the corners stay transparent. With `jpeg`, add `bg` to match your
+page background.
+
+## Blurred placeholder
+
+Show a tiny blurred version while the full image loads. At 32 px wide it is about 130 bytes,
+small enough to inline or load first.
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/<id>?width=32&quality=50&blur=2&format=webp
+```
+
+<Frame caption="The placeholder stretched to full width">
+  <img src="/images/transforms/placeholder.webp" alt="A very blurry version of the sunset" style={{ width: "100%", imageRendering: "auto" }} />
+</Frame>
+
+```html
+<img
+  src="https://cdn.dreep.cloud/api/v1/fetch/<id>?width=960&format=webp"
+  style="background: url('https://cdn.dreep.cloud/api/v1/fetch/<id>?width=32&quality=50&blur=2&format=webp') center / cover"
+  alt="..."
+/>
+```
+
+## Responsive images
+
+Let the browser pick a size with `srcset`. Use widths from Dreep's size steps (384, 640,
+960, 1200, 1920...) so each one is exact:
+
+```html
+<img
+  src="https://cdn.dreep.cloud/api/v1/fetch/<id>?width=960&format=webp"
+  srcset="
+    https://cdn.dreep.cloud/api/v1/fetch/<id>?width=384&format=webp   384w,
+    https://cdn.dreep.cloud/api/v1/fetch/<id>?width=640&format=webp   640w,
+    https://cdn.dreep.cloud/api/v1/fetch/<id>?width=960&format=webp   960w,
+    https://cdn.dreep.cloud/api/v1/fetch/<id>?width=1920&format=webp 1920w"
+  sizes="(max-width: 640px) 100vw, 960px"
+  alt="..."
+/>
+```
+
+For an image with a fixed size on the page, such as a 128 px logo, use `dpr` instead:
+
+```html
+<img
+  src="https://cdn.dreep.cloud/api/v1/fetch/<id>?width=128&format=webp"
+  srcset="https://cdn.dreep.cloud/api/v1/fetch/<id>?width=128&dpr=2&format=webp 2x,
+          https://cdn.dreep.cloud/api/v1/fetch/<id>?width=128&dpr=3&format=webp 3x"
+  width="128"
+  alt="..."
+/>
+```
+
+### Next.js
+
+Point `next/image` at Dreep with a custom loader:
+
+```js image-loader.js
+export default function dreepLoader({ src, width, quality }) {
+  return `${src}?width=${width}&quality=${quality || 75}&format=webp`;
+}
+```
+
+```js next.config.js
+module.exports = {
+  images: { loader: "custom", loaderFile: "./image-loader.js" },
+};
+```
+
+Then pass a Dreep URL as `src`: `<Image src={asset.url} width={960} height={640} alt="..." />`.
+
+## Social share image
+
+Open Graph images need exactly 1200 × 630 px. URL sizes are rounded, so save the size in a
+[preset](/guides/presets) once:
+
+```bash
+curl -X POST "https://api.dreep.cloud/api/v1/presets" \
+  -H "Authorization: Bearer $DREEP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"key":"og_image","name":"Social share","format":"jpeg","width":1200,"height":630,"fit":"cover"}'
+```
+
+Then use it on any image:
+
+```html
+<meta property="og:image" content="https://cdn.dreep.cloud/api/v1/fetch/<id>?p=og_image" />
+```
+
+## Product on a plain background
+
+[Remove the background](/guides/background-removal) once, then put the cutout on any
+colour and size. You pay for the removal only once.
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/<cutout-id>?bg=ffffff&width=640&format=webp
+https://cdn.dreep.cloud/api/v1/fetch/<cutout-id>?bg=f4f4f5&width=384&height=384&fit=contain&format=webp
+```
+
+## Video poster
+
+Ask for an image format on a video to get one frame. `time` picks the second:
+
+```html
+<video
+  src="https://cdn.dreep.cloud/api/v1/fetch/<video-id>.mp4"
+  poster="https://cdn.dreep.cloud/api/v1/fetch/<video-id>.jpg?time=1&width=1280"
+  controls
+></video>
+```
+
+For streaming that adapts to the viewer's connection, use the `.m3u8` URL with an HLS
+player. See [Video transformations](/transformations/videos).
+
+## PDF page preview
+
+Render one page of a PDF as an image:
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/<pdf-id>?format=png&page=1
+```
+
+Change `page` for other pages. Resize options don't apply to rendered pages. See [Document conversions](/transformations/documents).
+
+## Read the text in an image or PDF
+
+Ask for `txt` and Dreep returns the text, read with OCR:
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/<id>?format=txt
+```
+
+See [Text extraction](/guides/text-extraction) for layout and confidence details.

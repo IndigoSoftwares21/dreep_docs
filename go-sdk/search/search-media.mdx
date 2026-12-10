@@ -1,0 +1,48 @@
+---
+title: "Search Media"
+description: "Find images by describing them with client.SearchMedia()."
+---
+
+```go
+results, err := client.SearchMedia(ctx, "red sneakers on a white background", nil)
+
+for _, r := range results {
+    fmt.Println(r.Filename, r.Score)
+}
+```
+
+Only [indexed](/go-sdk/search/index-media) images can match. No tags needed.
+
+Searching is free. Indexing is charged per image.
+
+## Signature
+
+```go
+func (c *Client) SearchMedia(ctx context.Context, query string, o *dreep.SearchOptions) ([]*dreep.SearchResult, error)
+```
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `query` | `string` | **Required.** What to find, in plain words. Up to 300 characters |
+| `o` | [`*dreep.SearchOptions`](/go-sdk/search/find-similar-media#searchoptions) | Optional. Pass `nil` for the defaults |
+
+`SearchOptions` takes `Limit` (up to 100, defaults to `20`) and `MinScore` (from 0 to 1).
+Text matches usually score 0.2 to 0.35, so set `MinScore` lower than you would for
+similar images.
+
+## Returns
+
+`[]*dreep.SearchResult`, best first. Each is a
+[listed asset](/go-sdk/media/list-media#returns) with its `Tags` and a `Score` up to 1.
+
+## Errors
+
+`e` is the [`*dreep.Error`](/go-sdk/errors#the-error-type) unwrapped with `errors.As(err, &e)`.
+
+| Check | Cause |
+| :--- | :--- |
+| `e.StatusCode == 400` | The query is empty or longer than 300 characters |
+| `e.StatusCode == 502` | The search couldn't run. Try again |
+| `e.StatusCode == 503` | Image search isn't available right now |
+
+Searches are retried automatically on `429` and `5xx`, like every `GET`.
