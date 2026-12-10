@@ -58,7 +58,8 @@
             "pages": [
               "transformations/images",
               "transformations/videos",
-              "transformations/documents"
+              "transformations/documents",
+              "transformations/cloudinary-syntax"
             ]
           },
           {

@@ -1,0 +1,89 @@
+---
+title: 'Cloudinary Syntax'
+description: 'Use Cloudinary transformation strings like w_400,c_fill,g_auto in Dreep URLs.'
+---
+
+If you're moving from Cloudinary, you can keep writing transformations the way you already do. Put a Cloudinary transformation string in the URL path, between `/fetch/` and the asset ID, and Dreep translates it into its own [image](/transformations/images) and [video](/transformations/videos) parameters.
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/w_400,h_300,c_fill,g_auto/2f928a3f.webp
+```
+
+That returns the same image as:
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/2f928a3f.webp?width=400&height=300&fit=cover&gravity=attention
+```
+
+Both forms count as one transformation and are cached the same way. Private and signed folders still apply. To sign a Cloudinary-style URL, add the usual `exp` and `sig` query parameters.
+
+On a custom domain, leave out `/api/v1/fetch`:
+
+```text
+https://cdn.example.com/w_400,h_300,c_fill/2f928a3f.webp
+```
+
+---
+
+## Supported options
+
+Separate options with commas. Order doesn't matter.
+
+### Images
+
+| Cloudinary | Dreep | Notes |
+| :--- | :--- | :--- |
+| `w_400`, `h_300` | `width`, `height` | Whole pixels only. Relative sizes like `w_0.5` are skipped. |
+| `c_fill`, `c_lfill`, `c_thumb` | `fit=cover` | |
+| `c_crop,x_50,y_100,w_200,h_150` | `crop=50,100,200,150` | Cuts that exact region at full size. Without `x_` or `y_`, `c_crop` behaves like `c_fill`. |
+| `c_fit`, `c_limit` | `fit=inside` | |
+| `c_mfit` | `fit=outside` | |
+| `c_pad`, `c_lpad`, `c_mpad`, `c_fill_pad` | `fit=contain` | |
+| `c_scale` | `fit=fill` | |
+| `g_north`, `g_south_east`, `g_center`… | `gravity=north`, `southeast`, `center`… | All nine compass points. |
+| `g_auto`, `g_face`, `g_faces` | `gravity=attention` | Smart crop on the most interesting part of the image. |
+| `q_80` | `quality=80` | |
+| `f_webp`, `f_avif`, `f_png`, `f_jpg`… | `format` | Same formats as the `format` parameter. |
+| `dpr_2.0` | `dpr=2` | |
+| `a_90`, `a_-90` | `rotate=90`, `rotate=270` | Right angles only. Other angles are skipped. |
+| `e_blur`, `e_blur:300` | `blur` | Cloudinary's strength (1–2000, default 100) is divided by 20, so `e_blur:300` becomes `blur=15`. |
+| `r_20`, `r_max` | `radius=20`, `radius=max` | |
+| `b_rgb:ff0000`, `b_white`, `b_black`, `b_transparent` | `bg` | |
+| `t_my_preset` | `p=my_preset` | Named transformations map to your Dreep [presets](/guides/presets). Create a preset with the same name. |
+
+<Note>
+  With both `w_` and `h_` and no crop mode, Cloudinary stretches the image to
+  fit (its default is `c_scale`), and Dreep does the same. Add `c_fill` if you
+  want a crop instead.
+</Note>
+
+### Video and documents
+
+| Cloudinary | Dreep |
+| :--- | :--- |
+| `so_2.5` | `trimStart=2.5` |
+| `eo_10` | `trimEnd=10` |
+| `fps_30` | `fps=30` |
+| `vc_h264`, `vc_h265`, `vc_vp8`, `vc_vp9` | `videoCodec=h264`, `hevc`, `vp8`, `vp9` |
+| `pg_2` | `page=2` (which PDF page to render as an image) |
+
+---
+
+## What's skipped
+
+Options Dreep doesn't support are ignored rather than rejected, so an existing URL still loads an image. That includes:
+
+- `f_auto`, `q_auto` and `dpr_auto`. These serve the original format, the default quality and `dpr=1` for now.
+- Overlays, text layers and other effects, such as `l_`, `e_cartoonify` and `fl_` flags.
+- Chained transformations, where several groups are separated by `/`. Only one group is supported.
+
+If an option sets something that's also in the query string, the query string wins:
+
+```text
+/fetch/w_400,q_80/2f928a3f.jpg?width=800   →  width=800, quality=80
+```
+
+<Note>
+  URLs still use the Dreep asset ID, not your Cloudinary public ID. To bring
+  your files over, see [Cloudinary Migration](/integrations/cloudinary).
+</Note>

@@ -34,3 +34,13 @@ Once you have your Cloud name:
 After successfully connecting, click **Import Assets** on the Cloudinary card. 
 
 You can browse your entire Cloudinary media library, select multiple files, choose a destination folder in Dreep, and start the import. Dreep runs the transfer entirely in the background, so you can safely close the window while it progresses!
+
+## Keeping your transformation strings
+
+Once your files are in Dreep, you don't need to rewrite your transformations. Dreep understands Cloudinary's syntax in the URL path:
+
+```text
+https://cdn.dreep.cloud/api/v1/fetch/w_400,h_300,c_fill,g_auto/2f928a3f.webp
+```
+
+Swap the Cloudinary host and public ID for your Dreep host and asset ID, and keep the transformation part as it is. See [Cloudinary Syntax](/transformations/cloudinary-syntax) for the supported options.
