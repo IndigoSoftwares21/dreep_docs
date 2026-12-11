@@ -114,6 +114,26 @@ a[data-layout-item="navbar-primary"]:active {
   box-shadow: var(--bevel-pressed);
 }
 
+/*
+ * In dark mode buttons are emerald with near-black text, as on the landing
+ * page. docs.json's colors.dark sets the button colour for both modes, so
+ * dark mode swaps Mintlify's --primary-dark (an RGB triplet) here.
+ */
+.dark {
+  --primary-dark: 16 185 129;
+}
+
+.dark [data-layout-item="navbar-primary"] a,
+.dark a[data-layout-item="navbar-primary"],
+.dark .bg-primary-dark {
+  background-color: #10b981;
+  color: #060607;
+}
+
+.dark [data-layout-item="navbar-primary"] a * {
+  color: #060607;
+}
+
 [data-layout-item="search-entry"] {
   border-radius: var(--radius-pill);
   box-shadow: var(--bevel-float);
