@@ -30,8 +30,14 @@ Values outside these ranges return `400`.
 
 ## Rate limits
 
-Requests are limited to 60 a minute from each IP address. Over that, you get `429 Too Many
-Requests` until the minute is up.
+| Requests | Limit |
+| :--- | :--- |
+| API calls with an API key | 600 a minute for each key |
+| Other API calls | 60 a minute from each IP address |
+| Delivery (`/fetch`, video segments, bucket paths) | No limit |
+| Upload relay (`PUT /upload/:id` and multipart parts) | No limit |
+
+Over a limit, you get `429 Too Many Requests` until the minute is up.
 
 ## File types
 
