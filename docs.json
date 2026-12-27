@@ -119,6 +119,7 @@
             "icon": "cloud-arrow-up",
             "pages": [
               "api-reference/upload/upload-media",
+              "api-reference/upload/upload-from-url",
               "api-reference/upload/create-presigned-upload",
               "api-reference/upload/upload-file-bytes",
               "api-reference/upload/confirm-upload"
@@ -232,6 +233,7 @@
             "icon": "cloud-arrow-up",
             "pages": [
               "node-sdk/upload/upload-media",
+              "node-sdk/upload/upload-from-url",
               "node-sdk/upload/create-presigned-upload",
               "node-sdk/upload/confirm-upload"
             ]

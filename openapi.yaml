@@ -544,6 +544,225 @@ paths:
                 $ref: "#/components/schemas/Error"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/v1/upload/from-url:
+    post:
+      summary: Upload from a link
+      description: >
+        Downloads an image from a public link and stores it. The response is
+        the stored asset.
+      x-codeSamples:
+        - lang: bash
+          label: curl
+          source: |
+            curl --request POST \
+              --url https://api.dreep.cloud/api/v1/upload/from-url \
+              --header "Authorization: Bearer $DREEP_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data '{
+                "url": "https://example.com/cat.jpg",
+                "folder": "pets",
+                "width": 800,
+                "format": "webp"
+              }'
+        - lang: javascript
+          label: Node
+          source: |
+            const asset = await dreep.uploadFromUrl({
+              url: "https://example.com/cat.jpg",
+              folder: "pets",
+              transform: { width: 800, format: "webp" },
+            });
+
+            console.log(asset.url);
+      tags:
+        - Upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url:
+                  type: string
+                  format: uri
+                  maxLength: 2048
+                  description: Public `http://` or `https://` link that points straight at an image.
+                  example: "https://example.com/cat.jpg"
+                folder:
+                  type: string
+                  description: >
+                    Slug path of the destination folder, relative to the project
+                    root. Missing folders are created automatically, at any
+                    depth. Segments are normalized to slugs, so
+                    `Marketing Assets/2024` and `marketing-assets/2024` are the
+                    same folder. Max 10 levels deep.
+                  example: "avatars/2024/q1"
+                key:
+                  type: string
+                  description: >
+                    Full S3-style object key. Everything before the last `/` is
+                    the folder path (created if missing); the last segment
+                    becomes the stored filename. Mutually exclusive with
+                    `folder`.
+                  example: "avatars/2024/q1/me.webp"
+                folderId:
+                  type: string
+                  format: uuid
+                  description: >
+                    UUID of an existing folder to upload into. Mutually
+                    exclusive with `folder` and with a `key` that carries a
+                    folder prefix. Omitting all three uploads into the
+                    project's default folder.
+                  example: "78b52933-5541-4e90-8c15-39a84a412da8"
+                autoCreateFolders:
+                  type: boolean
+                  default: true
+                  description: Set to `false` to require that the folder path already exists. An unknown path then returns 400.
+                autoTag:
+                  type: boolean
+                  default: false
+                  description: Tag the image in the background once it's stored. Charged per image.
+                autoIndex:
+                  type: boolean
+                  default: false
+                  description: Index the image for similar and text search once it's stored. Charged per image.
+                format:
+                  type: string
+                  enum: [jpeg, png, webp, avif, gif, tiff]
+                  description: Convert the image to this format before storing it.
+                width:
+                  type: integer
+                  minimum: 1
+                  maximum: 4000
+                  description: Resize to this width in pixels.
+                height:
+                  type: integer
+                  minimum: 1
+                  maximum: 4000
+                  description: Resize to this height in pixels.
+                fit:
+                  type: string
+                  enum: [cover, contain, fill, inside, outside]
+                  description: How the image should fit `width` and `height`.
+                quality:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  description: Output quality.
+                blur:
+                  type: number
+                  minimum: 0.3
+                  maximum: 100
+                  description: Blur strength.
+                gravity:
+                  type: string
+                  enum:
+                    [
+                      north,
+                      northeast,
+                      east,
+                      southeast,
+                      south,
+                      southwest,
+                      west,
+                      northwest,
+                      center,
+                      attention,
+                      entropy,
+                    ]
+                  description: "Crop anchor point when resizing images."
+                dpr:
+                  type: number
+                  description: "Device pixel ratio multiplier (max 3)."
+                rotate:
+                  type: integer
+                  enum: [90, 180, 270]
+                  description: "Rotate by this many degrees clockwise."
+                bg:
+                  type: string
+                  description: "Hex color (without `#`) used to pad/fill, e.g. `ffffff`."
+                radius:
+                  type: string
+                  description: "Corner radius in pixels, or `max` for a full circle/pill."
+                p:
+                  type: string
+                  description: Key of a saved transform preset, applied instead of individual fields.
+              required:
+                - url
+      responses:
+        "201":
+          description: Image stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Upload successful"
+                  code:
+                    type: integer
+                    example: 201
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        example: "med_123456789"
+                      url:
+                        type: string
+                        example: "https://cdn.dreep.cloud/med_123456789/cat.jpg"
+                      originalFilename:
+                        type: string
+                        example: "cat.jpg"
+                      mimetype:
+                        type: string
+                        example: "image/webp"
+                      format:
+                        type: string
+                        example: "webp"
+                      sizeBytes:
+                        type: integer
+                        example: 245000
+                      width:
+                        type: integer
+                        example: 1200
+                      height:
+                        type: integer
+                      status:
+                        type: string
+                        example: "ready"
+                      folderId:
+                        type: string
+                      projectId:
+                        type: string
+                      createdAt:
+                        type: string
+                        format: date-time
+                      tagStatus:
+                        $ref: "#/components/schemas/TagStatus"
+                      indexStatus:
+                        $ref: "#/components/schemas/IndexStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          $ref: "#/components/responses/PaymentRequired"
+        "429":
+          description: Too many links are downloading at once, or the rate limit was reached
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /api/v1/upload/presign:
     post:
       summary: Create Presigned Upload

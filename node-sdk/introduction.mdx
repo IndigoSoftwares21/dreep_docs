@@ -71,6 +71,7 @@ dreep.url(asset, { width: 400 });
 | Method | Does | Endpoint |
 | :--- | :--- | :--- |
 | [`upload()`](/node-sdk/upload/upload-media) | Upload a file | `POST /upload` |
+| [`uploadFromUrl()`](/node-sdk/upload/upload-from-url) | Upload an image from a link | `POST /upload/from-url` |
 | [`presignUpload()`](/node-sdk/upload/create-presigned-upload) | Start a direct-to-storage upload | `POST /upload/presign` |
 | [`confirmUpload()`](/node-sdk/upload/confirm-upload) | Finalize a presigned upload | `POST /upload/:id/confirm` |
 | [`url()`](/node-sdk/media/build-url) | Transform at delivery time | none — builds a string |
@@ -101,7 +102,7 @@ of the others.
 
 ## Cancelling requests
 
-Requests time out after 30 seconds. Uploads don't — a large file can legitimately take
+Requests time out after 30 seconds, or 60 for `uploadFromUrl()`. File uploads don't — a large file can legitimately take
 minutes — so pass a `signal` when you want to bound one. Every method accepts it.
 
 ```ts

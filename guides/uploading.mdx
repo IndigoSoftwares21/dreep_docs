@@ -164,6 +164,20 @@ no API key, because the upload `id` is the credential, so a browser can make the
 If the user cancels, [abort the upload](/api-reference/upload/abort-multipart-upload) to
 delete the parts sent so far.
 
+### Upload an image from a link
+
+If the image is already online, send its link and Dreep downloads it for you:
+
+```bash
+curl -X POST https://api.dreep.cloud/api/v1/upload/from-url \
+  -H "Authorization: Bearer drp_live_xxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{ "url": "https://example.com/cat.jpg", "folder": "pets" }'
+```
+
+In the dashboard, open a folder and click **Paste links** to add up to 20 at a time. See
+[Upload from a link](/api-reference/upload/upload-from-url) for limits and options.
+
 ### Uploading to Secure Folders
 
 By default, uploads go to your project's default public folder. To upload an asset into a Private or Signed folder, name that folder in Step 1 — by `folder` path or by `folderId`.
