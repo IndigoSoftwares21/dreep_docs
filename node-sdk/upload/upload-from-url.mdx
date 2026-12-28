@@ -1,0 +1,47 @@
+---
+title: "Upload from a link"
+description: "Store an image from a link with dreep.uploadFromUrl()."
+---
+
+Send a link to an image and Dreep downloads and stores it. The bytes never pass through your
+server.
+
+```ts
+const asset = await dreep.uploadFromUrl({
+  url: "https://example.com/cat.jpg",
+  folder: "pets",
+});
+
+console.log(asset.url);
+```
+
+The link has to be public and point straight at an image of up to 25 MB and 100 megapixels.
+See [what the link needs](/api-reference/upload/upload-from-url#what-the-link-needs).
+
+## Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `url` | `string \| URL` | **Required.** Public link to the image |
+| `folder` | `string` | Slug path of the destination. Missing folders are created |
+| `key` | `string` | Full S3-style object key. Mutually exclusive with `folder` |
+| `folderId` | `string` | UUID of an existing folder |
+| `autoCreateFolders` | `boolean` | Set `false` to require the path already exists |
+| `transform` | `ImageUploadTransform` | Applied before storage. Takes `format`, `width`, `height`, `fit`, `quality`, `gravity`, `dpr`, `rotate`, `blur`, `bg`, `radius` and `preset` |
+| `presetKey` | `string` | A saved preset, applied instead of `transform` |
+| `autoTag` | `boolean` | Tag the image in the background once it's stored. Charged per image. See [Image tags](/guides/image-tags) |
+| `autoIndex` | `boolean` | Index the image for similar and text search once it's stored. Charged per image. See [Image search](/guides/image-search) |
+| `signal` | `AbortSignal` | Stops waiting for the upload. Dreep may still finish storing the image |
+
+Returns the same asset as [`upload()`](/node-sdk/upload/upload-media#returns).
+
+## Errors
+
+| Error | Cause |
+| :--- | :--- |
+| `DreepValidationError` | The link isn't public, isn't a supported image, is too large, or couldn't be downloaded |
+| `DreepLimitError` | Storage or transformation limit reached |
+| `DreepError` with `status` 429 | Too many links are downloading at once. Try again in a few seconds |
+| `DreepConnectionError` | No answer within 60 seconds. The image may still have been stored |
+
+Uploads are never retried automatically. See [Errors & Retries](/node-sdk/errors).

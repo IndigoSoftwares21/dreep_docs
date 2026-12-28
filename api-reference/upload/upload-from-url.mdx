@@ -1,0 +1,43 @@
+---
+title: "Upload from a link"
+description: "Send a link to an image and Dreep downloads and stores it."
+openapi: "POST /api/v1/upload/from-url"
+---
+
+Use this when the image is already online, so you don't have to download it and upload it
+again. The request finishes once the image is stored, and the response is the new asset.
+
+For files on your own machine or server, use
+[Upload Media](/api-reference/upload/upload-media).
+
+## What the link needs
+
+- It starts with `http://` or `https://` and is open to the public. Links to private or
+  internal addresses are refused, and so are links with a username or password in them.
+- It points straight at an image, not at a page that shows one. Up to 3 redirects are followed.
+- The image is a JPEG, PNG, WebP, GIF, TIFF, BMP, HEIC, HEIF or SVG. AVIF isn't supported yet,
+  though you can convert to it with `format`.
+
+Dreep checks the file itself rather than its name, so a PNG at `/cat.jpg` is stored as `cat.png`.
+
+## Limits
+
+| Limit | Value |
+| :--- | :--- |
+| Image size | 25 MB |
+| Dimensions | 100 megapixels |
+| Time to download | 20 seconds |
+| Links downloading at once | 4 per project |
+
+If too many links are downloading, you get a `429` with a `Retry-After` header. Wait that
+many seconds and send the link again.
+
+## Choosing a destination
+
+Name the folder with `folder`, `key` or `folderId`, the same as any other upload. See
+[Folders & Paths](/guides/folders-and-paths). Without a `key`, the image is named after its link.
+
+## Transforming before storage
+
+Any transform fields you send are applied before the image is stored, and the original isn't
+kept. This counts towards your plan's transformations.
